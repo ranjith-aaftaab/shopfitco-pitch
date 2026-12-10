@@ -1,0 +1,849 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ShopfitCo · Full order books. Empty margins.</title>
+<style>
+:root{--ink:#EEF3FA;--mut:#8EA2BE;--cu:#D06A3E;--cu2:#F08A5A;--bl:#3F80E0;--nv:#1F4E79;--gr:#2FB38A;--line:rgba(234,240,248,.13)}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:#020409;overflow:hidden;font-family:"Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;color:var(--ink)}
+#fog{position:fixed;inset:-20%;z-index:0;background:radial-gradient(40% 35% at 30% 40%,rgba(31,78,121,.34),transparent 70%),radial-gradient(30% 30% at 72% 62%,rgba(208,106,62,.15),transparent 70%),radial-gradient(60% 55% at 50% 50%,#0A162C,#020409 78%);animation:fog 40s ease-in-out infinite alternate}
+@keyframes fog{to{transform:translate(4%,-3%) scale(1.08)}}
+#fx{position:fixed;inset:0;width:100%;height:100%;z-index:1;display:block}
+#wrap{position:fixed;inset:0;z-index:2}
+#stage{position:absolute;left:0;top:0;width:1920px;height:1080px;transform-origin:0 0}
+#flare{position:fixed;left:-20vw;width:140vw;height:2px;top:45%;z-index:3;pointer-events:none;opacity:0;background:linear-gradient(90deg,transparent,rgba(255,200,170,0) 15%,rgba(255,226,205,.95) 50%,rgba(255,200,170,0) 85%,transparent);box-shadow:0 0 34px 7px rgba(240,138,90,.35)}
+#flare::after{content:'';position:absolute;top:50%;left:50%;width:220px;height:220px;margin:-110px;border-radius:50%;background:radial-gradient(circle,rgba(255,244,232,.95),rgba(240,138,90,.28) 30%,transparent 66%)}
+#flare.go{animation:flare 1.7s ease-out}#flare.go::after{animation:spot 1.7s cubic-bezier(.3,.6,.2,1)}
+@keyframes flare{0%{opacity:0;transform:scaleX(.15)}18%{opacity:1;transform:scaleX(1)}100%{opacity:0;transform:scaleX(1.25)}}
+@keyframes spot{from{transform:translateX(-42vw)}to{transform:translateX(42vw)}}
+#flash{position:fixed;inset:0;z-index:3;pointer-events:none;background:radial-gradient(circle at 50% 50%,rgba(255,236,220,.75),rgba(240,138,90,.28) 40%,transparent 75%);opacity:0}
+#flash.go{animation:fl 1.1s ease-out}@keyframes fl{0%{opacity:1}100%{opacity:0}}
+#grain{position:fixed;inset:-50%;z-index:4;pointer-events:none;opacity:.075;animation:grain .7s steps(4) infinite}
+@keyframes grain{0%{transform:translate(0,0)}25%{transform:translate(-5%,3%)}50%{transform:translate(4%,-4%)}75%{transform:translate(-3%,-2%)}100%{transform:translate(2%,4%)}}
+#vig{position:fixed;inset:0;z-index:4;pointer-events:none;background:radial-gradient(ellipse at center,transparent 50%,rgba(0,0,0,.72) 100%)}
+.lb{position:fixed;left:0;right:0;height:50vh;background:#000;z-index:6;transition:height 1.8s cubic-bezier(.7,0,.2,1)}
+#lbT{top:0}#lbB{bottom:0}
+#seam{position:fixed;left:0;right:0;top:50%;height:2px;margin-top:-1px;z-index:7;pointer-events:none;background:linear-gradient(90deg,transparent,rgba(240,138,90,.35) 20%,rgba(255,226,205,.95) 50%,rgba(240,138,90,.35) 80%,transparent);box-shadow:0 0 30px 6px rgba(240,138,90,.35);transition:opacity 1.6s ease .3s,transform 1.4s ease}
+#seam.open{opacity:0;transform:scaleY(8)}
+#start{position:fixed;inset:0;z-index:8;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:120px;cursor:pointer;transition:opacity 1s}
+#start .a{font:600 15px Consolas,monospace;letter-spacing:.7em;color:var(--mut)}
+#start .c{font:600 13px Consolas,monospace;letter-spacing:.4em;color:var(--cu2);animation:pulse 2s ease-in-out infinite}
+@keyframes pulse{50%{opacity:.35}}
+#endcard{position:fixed;inset:0;z-index:7;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:28px;text-align:center;opacity:0;pointer-events:none;transition:opacity 1.2s ease}
+body.ending #endcard{opacity:1;transition:opacity 2.4s ease 1.8s}
+#endcard .e1{font:600 18px Consolas,monospace;letter-spacing:.9em;color:var(--cu2)}
+#endcard .e2{font:400 64px Georgia,serif}#endcard .e2 em{color:var(--cu2)}
+#endcard .e3{font-size:20px;color:var(--mut);letter-spacing:.08em}
+/* sections */
+.s{position:absolute;inset:0;opacity:0;visibility:hidden;transition:opacity .5s,visibility 0s .5s}
+.s.cur{opacity:1;visibility:visible;transition:opacity .4s}
+.hero{position:absolute;inset:0;pointer-events:none;transition:opacity .5s}
+.s.cm .hero{opacity:0}
+.hc{position:absolute;left:120px;right:120px;bottom:150px;text-align:center;opacity:0;transition:opacity .45s;text-shadow:0 6px 40px rgba(0,0,0,.9)}
+.hc.on{opacity:1}
+.hk{display:inline-flex;align-items:center;gap:24px;font:600 19px Consolas,"Courier New",monospace;letter-spacing:.5em;color:var(--cu2);margin-bottom:22px;clip-path:inset(0 50% 0 50%);transition:clip-path 1.1s cubic-bezier(.2,.8,.2,1) .3s}
+.hk::before,.hk::after{content:'';width:70px;height:1px;background:linear-gradient(90deg,transparent,var(--cu2))}.hk::after{transform:scaleX(-1)}
+.hc.on .hk{clip-path:inset(0 0 0 0)}
+.hl{font:400 78px/1.12 Georgia,"Times New Roman",serif;letter-spacing:-.01em}
+.hl em,.hx em{font-style:italic;color:var(--cu2)}
+.hs{margin-top:20px;font-size:28px;color:#B9C7DA;opacity:0;transform:translateY(16px);transition:all 1s ease 1.7s}
+.hc.on .hs{opacity:1;transform:none}
+.wd{display:inline-block;white-space:nowrap}
+.ch{display:inline-block;opacity:0;transform:translateY(.4em) scale(1.08);filter:blur(12px);transition:opacity .9s ease,transform 1s cubic-bezier(.2,.8,.2,1),filter 1s ease;transition-delay:calc(var(--i)*24ms + .75s)}
+.hc.on .ch{opacity:1;transform:none;filter:none}
+.hc.type .hl{font:400 62px/1.2 Georgia,serif}
+.caret{display:inline-block;width:3px;height:.9em;background:var(--cu2);margin-left:6px;vertical-align:-.08em;animation:pulse .8s steps(1) infinite}
+.content{position:absolute;inset:0;padding:84px 140px 60px;opacity:0;visibility:hidden;transition:opacity .6s,visibility 0s .6s}
+.s.cm .content{opacity:1;visibility:visible;transition:opacity .6s .1s}
+.s.leaving .hero,.s.leaving .content{transform:scale(1.8)!important;filter:blur(26px)!important;opacity:0!important;transition:transform 1s cubic-bezier(.55,0,.9,.45),filter .9s ease,opacity .8s ease!important}
+.s.arriving.hm .hero,.s.arriving.cm .content{animation:arrive 1.4s cubic-bezier(.15,.75,.2,1) backwards}
+@keyframes arrive{from{transform:scale(1.7);filter:blur(26px);opacity:0}}
+.kick{font:600 21px/1 Consolas,"Courier New",monospace;letter-spacing:.32em;color:var(--cu2);text-transform:uppercase;margin-bottom:24px;clip-path:inset(0 100% 0 0);transition:clip-path 1.1s cubic-bezier(.2,.8,.2,1) .1s}
+.s.cm .kick{clip-path:inset(0 0 0 0)}
+.kick b{color:var(--mut);font-weight:600;margin-right:18px}
+.hx{font-family:Georgia,"Times New Roman",serif;font-weight:400;font-size:60px;line-height:1.1;max-width:1560px;letter-spacing:-.01em}
+.wm{display:inline-block;overflow:hidden;vertical-align:top;padding-bottom:.1em;margin-bottom:-.1em}
+.wi{display:inline-block;transform:translateY(108%);transition:transform 1s cubic-bezier(.2,.85,.2,1);transition-delay:calc(var(--i)*55ms + .2s)}
+.s.cm .wi{transform:none}
+.hx.gl{animation:gl .6s linear .3s}
+@keyframes gl{0%{text-shadow:5px 0 rgba(255,59,48,.8),-5px 0 rgba(51,195,255,.8);clip-path:inset(0 0 62% 0);transform:translateX(-8px)}16%{clip-path:inset(38% 0 22% 0);transform:translateX(7px)}33%{clip-path:inset(8% 0 70% 0);transform:translateX(-4px)}50%{clip-path:inset(66% 0 4% 0);text-shadow:-4px 0 rgba(255,59,48,.8),4px 0 rgba(51,195,255,.8);transform:translateX(5px)}66%{clip-path:inset(20% 0 40% 0);transform:none}83%{clip-path:inset(0 0 0 0);text-shadow:2px 0 rgba(255,59,48,.5),-2px 0 rgba(51,195,255,.5)}100%{clip-path:inset(0 0 0 0);text-shadow:none;transform:none}}
+.mut{color:var(--mut)}
+.content [data-k]{opacity:0;transform:perspective(1400px) translateY(46px) rotateX(-34deg);transform-origin:50% 100%;filter:blur(8px);transition:opacity .8s ease,transform 1.05s cubic-bezier(.16,.84,.24,1),filter .8s ease}
+.content [data-k].on{opacity:1;transform:none;filter:none}
+.card{position:relative;overflow:hidden;background:linear-gradient(160deg,rgba(30,52,88,.62),rgba(12,24,46,.62));border:1px solid var(--line);border-radius:22px;box-shadow:0 30px 80px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.07);backdrop-filter:blur(14px) saturate(1.3);-webkit-backdrop-filter:blur(14px) saturate(1.3)}
+.card::after{content:'';position:absolute;inset:-2px;pointer-events:none;background:linear-gradient(105deg,transparent 38%,rgba(255,255,255,.16) 50%,transparent 62%);transform:translateX(-130%)}
+[data-k].on.card::after,[data-k].on .card::after{animation:sheen 1.5s ease .45s}
+@keyframes sheen{to{transform:translateX(130%)}}
+.perf .card{backdrop-filter:none;-webkit-backdrop-filter:none;background:linear-gradient(160deg,#16294a,#0d1a30)}
+.ic{width:60px;height:60px;fill:none;stroke:var(--cu2);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 0 6px rgba(240,138,90,.55))}
+.ic path{stroke-dasharray:1;stroke-dashoffset:1;transition:stroke-dashoffset 1.8s ease .6s}
+[data-k].on .ic path{stroke-dashoffset:0}
+.num .ic{position:absolute;right:30px;top:30px}
+.chv .ic{display:block;margin-bottom:14px}
+.two .ic{float:right;margin:0 0 10px 18px}
+/* S1 */
+.c1{display:flex;flex-direction:column;justify-content:center}
+.c1 .hx{font-size:132px;line-height:1.02;margin:6px 0 40px}
+.c1 .sub{font-size:38px;color:var(--mut);max-width:1300px;line-height:1.3}
+.c1 .meta{display:flex;gap:110px;margin-top:80px}
+.c1 .meta b{display:block;font:600 17px Consolas,monospace;letter-spacing:.3em;color:var(--mut);margin-bottom:14px}
+.c1 .meta span{font-size:27px}
+/* S2 */
+.nums{display:grid;grid-template-columns:repeat(3,1fr);gap:40px;margin-top:46px}
+.num{padding:34px 40px}
+.num .big{font-family:Georgia,serif;font-size:100px;line-height:1}
+.num.cu .big{color:var(--cu2)}.num.bl .big{color:#7FB0F5}
+.num .lb{font:600 17px Consolas,monospace;letter-spacing:.24em;color:var(--mut);margin:24px 0 12px}
+.num p{font-size:24px;line-height:1.4;color:#C9D5E6}
+.bar{margin-top:44px}
+.bar .lb{font:600 17px Consolas,monospace;letter-spacing:.24em;color:var(--mut);margin-bottom:14px}
+.track{display:flex;height:80px;border-radius:14px;overflow:hidden;background:rgba(13,26,46,.8);border:1px solid var(--line)}
+.leak{width:0;background:linear-gradient(90deg,#9E3F22,var(--cu));display:flex;align-items:center;padding-left:28px;font-size:23px;font-weight:600;white-space:nowrap;overflow:hidden;transition:width 1.7s cubic-bezier(.3,.8,.2,1) .3s}
+.net{flex:1;background:var(--nv);display:flex;align-items:center;justify-content:center;font-size:25px;font-weight:600}
+.bar.on .leak{width:80%}
+.callout{margin-top:34px;padding:26px 40px;font-size:28px;line-height:1.4;border-left:6px solid var(--cu)}
+.callout b{color:var(--cu2)}
+/* S3 */
+.flow{position:relative;height:560px;margin-top:24px}
+.flow svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.flow path{fill:none;stroke:var(--cu2);stroke-width:3;stroke-dasharray:1;stroke-dashoffset:1;transition:stroke-dashoffset 1.2s ease .3s;filter:drop-shadow(0 0 6px rgba(240,138,90,.7))}
+.flow path.on{stroke-dashoffset:0}
+.flow path.comet{stroke:#fff;stroke-width:5;stroke-linecap:round;stroke-dasharray:.035 .965;stroke-dashoffset:1;opacity:0;transition:opacity .5s 1s;filter:drop-shadow(0 0 10px #F08A5A)}
+.flow path.comet.on{opacity:1;animation:comet 2.4s linear infinite}
+@keyframes comet{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+.node{position:absolute;padding:26px 32px}
+.core{left:0;top:180px;width:420px;height:200px;display:flex;align-items:center;font-family:Georgia,serif;font-size:42px;line-height:1.15;background:linear-gradient(160deg,rgba(36,92,147,.85),rgba(31,78,121,.85))}
+.core::before{content:'';position:absolute;inset:-40%;background:radial-gradient(circle,rgba(240,138,90,.25),transparent 55%);animation:breathe 3s ease-in-out infinite}
+@keyframes breathe{50%{opacity:.3;transform:scale(.85)}}
+.cause{left:620px;width:560px}
+.cause b{display:block;font-size:29px;margin-bottom:8px}.cause span{font-size:22px;color:#C9D5E6;line-height:1.35}
+.eff{left:1300px;width:340px;border-color:rgba(240,138,90,.6)}
+.eff b{display:block;font-size:29px;color:var(--cu2);margin-bottom:8px}.eff span{font-size:22px;color:#C9D5E6;line-height:1.35}
+.quote{margin-top:18px;font-family:Georgia,serif;font-style:italic;font-size:27px;line-height:1.45;color:#D9E3F1;max-width:1640px}
+.quote b{font-style:normal;color:var(--cu2);font-family:"Segoe UI",sans-serif;font-size:22px;letter-spacing:.1em;margin-right:12px}
+/* S4 */
+.chev{display:grid;grid-template-columns:repeat(3,1fr);gap:28px;margin-top:50px}
+.chv{padding:34px 40px 38px}
+.chv .no{font-family:Georgia,serif;font-size:110px;line-height:1;color:rgba(234,240,248,.1);position:absolute;right:30px;top:14px}
+.chv h3{font-size:40px;font-weight:600;margin-bottom:6px}
+.chv .src{font-style:italic;color:var(--mut);font-size:22px;margin-bottom:20px}
+.chv li{font-size:24px;line-height:1.4;margin:0 0 10px 26px;color:#D2DCEA}
+.chv .out{margin-top:22px;padding-top:18px;border-top:1px solid var(--line);font-size:24px}
+.chv .out b{color:var(--cu2);font:600 17px Consolas,monospace;letter-spacing:.24em;margin-right:14px}
+.chv.c-a{background:linear-gradient(160deg,rgba(80,96,124,.6),rgba(27,40,64,.7))}.chv.c-b{background:linear-gradient(160deg,rgba(47,86,132,.65),rgba(23,48,79,.7))}.chv.c-c{background:linear-gradient(160deg,rgba(31,78,121,.75),rgba(15,42,72,.75));border-color:rgba(240,138,90,.4)}
+.logic{margin-top:34px;padding:24px 36px;font-size:28px}.logic b{color:var(--cu2)}
+/* S5 */
+.pipe{position:relative;display:grid;grid-template-columns:repeat(5,1fr);gap:22px;margin-top:56px}
+.pipe .st{padding:28px 20px;text-align:center;font-size:26px;font-weight:600;min-height:110px;display:flex;align-items:center;justify-content:center}
+.pipe .st.hope{background:linear-gradient(160deg,rgba(91,136,194,.85),rgba(58,106,168,.85))}
+.pipe .st.trust{background:linear-gradient(160deg,rgba(36,92,147,.85),rgba(22,59,99,.85))}
+.orb{position:absolute;top:-26px;left:0;width:26px;height:26px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#FFE0C4,#E8884F 55%,#7A3418);box-shadow:0 0 26px 9px rgba(240,138,90,.7);opacity:0}
+.pipe.on .orb{animation:orb 4.5s cubic-bezier(.5,0,.5,1) 1s infinite}
+@keyframes orb{0%{left:2%;opacity:0}10%{opacity:1}90%{opacity:1}100%{left:97%;opacity:0}}
+.phase{display:flex;justify-content:space-between;margin-top:18px;font:600 17px Consolas,monospace;letter-spacing:.24em;color:var(--mut)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:40px;margin-top:36px}
+.two .card{padding:32px 40px}
+.two h3{font-family:Georgia,serif;font-weight:400;font-size:36px;margin-bottom:16px}
+.two p{font-size:23px;line-height:1.45;color:#D2DCEA;margin-bottom:12px}.two p b{color:var(--ink)}
+.eq{margin-top:28px;text-align:center;font-size:31px}.eq b{color:var(--cu2)}
+/* S6 */
+.grid6{display:grid;grid-template-columns:250px repeat(4,1fr);gap:16px;margin-top:44px}
+.hd{padding:20px 22px;background:rgba(31,78,121,.85);border-radius:16px}
+.hd b{display:block;font:600 17px Consolas,monospace;letter-spacing:.2em;color:#9FB8D8}.hd span{font-size:26px;font-weight:600}
+.lane{padding:20px 8px;font-size:29px;font-weight:600}.lane i{display:block;font-size:19px;color:var(--mut);font-style:normal;font-weight:400;margin-top:4px}
+.cell{padding:18px 22px;font-size:22px;line-height:1.36;color:#D7E1EE;min-height:108px}
+.cell.ai{border-color:rgba(127,176,245,.6)}.cell.rule{border-color:rgba(47,179,138,.6)}.cell.hum{border-color:rgba(240,138,90,.75)}
+.princ{margin-top:24px;padding:22px 34px;font-size:23px;line-height:1.45}.princ b{color:var(--cu2)}
+/* S7 */
+.rows{margin-top:40px;display:grid;gap:16px}
+.rw{display:grid;grid-template-columns:330px 300px 1fr 360px;border-radius:16px;overflow:hidden}
+.rw.hdr{background:none;border:0;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none}
+.rw>div{padding:24px 26px;font-size:22px;line-height:1.4;color:#D7E1EE}
+.rw.hdr>div{padding:0 26px;font:600 17px Consolas,monospace;letter-spacing:.24em;color:var(--mut)}
+.rw .c0{font-size:27px;font-weight:600;color:#9DC2F7}.rw .c1x{font-style:italic;color:var(--mut)}.rw .c3{font-weight:600;color:var(--ink);border-left:2px solid rgba(240,138,90,.5)}
+/* S8 */
+.charts{display:grid;grid-template-columns:1fr 1fr;gap:60px;margin-top:34px}
+.chart{padding:26px 40px 20px}
+.chart h4{font-size:23px;color:var(--mut);font-weight:600;margin-bottom:14px;text-align:center}
+.bars{display:flex;align-items:flex-end;justify-content:space-around;height:220px;border-bottom:2px solid var(--line)}
+.bc{width:150px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%}
+.bc .v{font-size:29px;font-weight:600;margin-bottom:10px;opacity:0;transition:opacity .6s 1.2s}
+.bc .b{width:100%;height:0;border-radius:10px 10px 0 0;transition:height 1.6s cubic-bezier(.3,.8,.2,1) .3s}
+.bc:nth-child(1) .b{background:#6d7f99}.bc:nth-child(2) .b{background:#5b88c2}.bc:nth-child(3) .b{background:linear-gradient(180deg,var(--cu2),var(--nv));box-shadow:0 0 40px rgba(240,138,90,.35)}
+.chart.on .bc .b{height:var(--h)}.chart.on .bc .v{opacity:1}
+.xl{display:flex;justify-content:space-around;margin-top:12px;font-size:20px;color:var(--mut)}
+.scen{display:grid;grid-template-columns:repeat(3,1fr);gap:30px;margin-top:30px}
+.scen .card{padding:24px 30px}
+.scen h5{font:600 17px Consolas,monospace;letter-spacing:.2em;color:var(--cu2);margin-bottom:12px}
+.scen li{font-size:21px;line-height:1.4;margin:0 0 6px 22px;color:#D2DCEA}
+.legend{margin-top:20px;font-size:20px;color:var(--mut)}.legend b{color:var(--cu2)}
+/* S9 */
+.ten{display:grid;gap:26px;margin-top:56px}
+.tn{display:grid;grid-template-columns:110px 330px 1fr 1fr;align-items:center;gap:30px;padding:32px 40px}
+.tn .n{font-family:Georgia,serif;font-size:90px;color:var(--cu2);line-height:1}
+.tn h3{font-size:33px;color:#9DC2F7}
+.tn .q{font-size:25px;line-height:1.4}
+.tn .t{font-size:22px;line-height:1.42;color:#D2DCEA}.tn .t b{color:var(--cu2)}
+/* S10 */
+.gantt{position:relative;margin-top:70px;height:380px}
+.axis{position:absolute;left:330px;right:40px;top:0;bottom:20px}
+.tick{position:absolute;top:0;bottom:0;border-left:1px dashed rgba(234,240,248,.22)}
+.tick span{position:absolute;top:-36px;left:0;transform:translateX(-50%);font-size:21px;color:var(--mut);white-space:nowrap}
+.row{position:absolute;left:0;right:40px;height:90px}
+.row .lab{position:absolute;left:0;top:10px;width:310px}.row .lab b{display:block;font-size:29px}.row .lab span{font-size:19px;color:var(--mut)}
+.lanebox{position:absolute;left:330px;right:0;top:15px;height:60px}
+.seg{position:absolute;top:0;height:60px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:21px;font-weight:600;transform-origin:left;transform:scaleX(0);transition:transform 1.3s cubic-bezier(.3,.8,.2,1) .3s;box-shadow:0 0 30px rgba(63,128,224,.35)}
+.on .seg{transform:scaleX(1)}
+.dia{position:absolute;top:7px;width:46px;height:46px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#FFE0C4,#E8884F 55%,#7A3418);transform:scale(0);transition:transform .9s cubic-bezier(.3,1.6,.4,1) .4s;box-shadow:0 0 44px var(--cu2)}
+.on .dia{transform:scale(1)}
+.ph3{display:grid;grid-template-columns:repeat(3,1fr);gap:30px}
+.ph3 .card{padding:26px 32px}.ph3 h5{font:600 17px Consolas,monospace;letter-spacing:.18em;color:var(--cu2);margin-bottom:12px}.ph3 p{font-size:21px;line-height:1.42;color:#D2DCEA}
+/* S11 */
+.c11{display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center}
+.c11 .hx{font-size:150px;max-width:none}
+.c11 .names{margin-top:30px;font-size:34px;color:#C9D5E6;letter-spacing:.04em}
+.c11 .srcs{margin-top:70px;font-size:20px;color:var(--mut);line-height:1.7;max-width:1500px}
+/* HUD & panels */
+#hud{position:fixed;left:0;right:0;bottom:0;height:3px;background:rgba(255,255,255,.05);z-index:8}
+#prog{height:100%;width:0;background:linear-gradient(90deg,var(--nv),var(--cu2));box-shadow:0 0 12px var(--cu2);transition:width .6s ease}
+#pg{position:fixed;right:26px;bottom:16px;font:600 13px Consolas,monospace;letter-spacing:.22em;color:var(--mut);z-index:8}
+#snd{position:fixed;left:26px;bottom:14px;font:600 12px Consolas,monospace;letter-spacing:.22em;color:var(--mut);z-index:8;opacity:.7}
+.panel{position:fixed;z-index:10;background:rgba(6,12,24,.95);border:1px solid var(--line);border-radius:14px;color:var(--ink);font-size:17px}
+#notes{left:20px;bottom:40px;width:min(760px,92vw);padding:18px 22px;line-height:1.5;display:none}
+#notes small{display:block;color:var(--mut);margin-top:10px;font-family:Consolas,monospace}
+#over{inset:30px;display:none;padding:30px;overflow:auto;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px;align-content:start}
+#over button{background:#0f1e36;border:1px solid var(--line);color:var(--ink);border-radius:10px;padding:22px;text-align:left;font-size:17px;cursor:pointer}
+#over button.cur{border-color:var(--cu2)}
+#help{right:20px;top:20px;padding:18px 22px;display:none;line-height:1.85}
+#help b{display:inline-block;min-width:130px;color:var(--cu2)}
+#black{position:fixed;inset:0;background:#000;z-index:9;display:none}
+body.idle{cursor:none}
+</style>
+</head>
+<body>
+<div id="fog"></div>
+<canvas id="fx"></canvas>
+<div id="wrap"><div id="stage">
+
+<!-- 1 OPENING -->
+<section class="s">
+ <div class="hero">
+  <div class="hc type" data-h="0"><div class="hk">NUREMBERG · 2026</div><div class="hl">A shopfitting workshop with a full order book.</div></div>
+  <div class="hc" data-h="1"><div class="hk">SHOPFITCO</div><div class="hl">…that keeps <em>almost nothing</em> at the end of the year.</div><div class="hs">Follow one euro of margin through the business.</div></div>
+ </div>
+ <div class="content c1">
+  <div class="kick">FAU IIS Seminar <span class="mut">|</span> Interim Review</div>
+  <h1 class="hx">Full order books.<br><em>Empty margins.</em></h1>
+  <div class="sub" data-k="0">Analyzing ShopfitCo's quoting &amp; execution bottleneck on the path to €2M</div>
+  <div class="meta" data-k="0">
+   <div><b>CASE</b><span>ShopfitCo (Nuremberg)</span></div>
+   <div><b>THEORETICAL LENS</b><span>Pinto (2013) · Elton &amp; Roe (1998) · Sull &amp; Eisenhardt (2012)</span></div>
+   <div><b>GROUP 3</b><span>Ranjith · Kavya · Narmatha</span></div>
+  </div>
+ </div>
+</section>
+
+<!-- 2 -->
+<section class="s">
+ <div class="hero">
+  <div class="hc" data-h="0"><div class="hk">01 · WHY THIS MATTERS</div><div class="hl">Every fit-out starts with a <em>25%</em> gross margin.</div></div>
+  <div class="hc" data-h="1"><div class="hk">THE LEAK</div><div class="hl">Unbilled setup and revisions drain it to <em>under 5%.</em></div></div>
+ </div>
+ <div class="content">
+  <div class="kick"><b>01</b>Why this problem matters</div>
+  <h2 class="hx">Three numbers explain why <em>selling more</em> will break ShopfitCo</h2>
+  <div class="nums">
+   <div class="card num" data-k="1" data-ic="coins"><div class="big dec">~€500k</div><div class="lb">BASELINE REVENUE [A]</div><p>1 major fit-out (~€300k) plus medium &amp; small jobs. Strong demand, fragile profit.</p></div>
+   <div class="card num cu" data-k="2" data-ic="drop"><div class="big dec">15–20%</div><div class="lb">HIDDEN MARGIN LEAK [P]</div><p>Unbilled workshop setup &amp; client revisions erode 25% gross margin down to &lt;5%.</p></div>
+   <div class="card num bl" data-k="3" data-ic="team"><div class="big dec">1 → 3</div><div class="lb">EXECUTION CEILING [A]</div><p>Founders price &amp; manage every job manually. €2M requires 3 parallel streams.</p></div>
+  </div>
+  <div class="bar" data-k="4"><div class="lb">WHERE A 25% GROSS MARGIN GOES</div><div class="track"><div class="leak">15–20% lost to unbilled setup &amp; revisions</div><div class="net">&lt;5% net</div></div></div>
+  <div class="card callout" data-k="5"><b>Core paradox:</b> Scaling revenue into an unbuffered, leaky quoting process multiplies rework and losses — not profit.</div>
+ </div>
+</section>
+
+<!-- 3 -->
+<section class="s">
+ <div class="hero">
+  <div class="hc" data-h="0"><div class="hk">02 · PROBLEM</div><div class="hl">Not a sales problem. A <em>bottleneck.</em></div><div class="hs">Every euro of margin squeezes through one narrow point: the founders.</div></div>
+ </div>
+ <div class="content">
+  <div class="kick"><b>02</b>Problem statement</div>
+  <h2 class="hx">A <em>quoting and change-control</em> bottleneck — not a sales problem</h2>
+  <div class="flow">
+   <svg viewBox="0 0 1640 560" preserveAspectRatio="none">
+    <path pathLength="1" data-p="1" d="M420 280 C520 280,520 70,620 70"/>
+    <path pathLength="1" data-p="2" d="M420 280 L620 280"/>
+    <path pathLength="1" data-p="3" d="M420 280 C520 280,520 490,620 490"/>
+    <path pathLength="1" data-p="4" d="M1180 70 C1240 70,1240 170,1300 170 M1180 280 C1240 280,1240 170,1300 170"/>
+    <path pathLength="1" data-p="5" d="M1180 280 C1240 280,1240 390,1300 390 M1180 490 C1240 490,1240 390,1300 390"/>
+   </svg>
+   <div class="node card core">Quoting &amp; change-control bottleneck</div>
+   <div class="node card cause" style="top:10px" data-k="1"><b>01 Ad-hoc quoting</b><span>Blank-sheet estimates miss setup, waste &amp; finishing rules (Pinto, 2013).</span></div>
+   <div class="node card cause" style="top:220px" data-k="2"><b>02 Unbilled revisions</b><span>Mid-project client changes are absorbed without price updates (Cooper, 1994).</span></div>
+   <div class="node card cause" style="top:430px" data-k="3"><b>03 Founder overload</b><span>Manual estimating consumes the core-team hours needed for parallel jobs (Elton &amp; Roe, 1998).</span></div>
+   <div class="node card eff" style="top:105px" data-k="4"><b>Margin erosion</b><span>Hidden setup &amp; unbilled revisions erode 15–20% of margin</span></div>
+   <div class="node card eff" style="top:325px" data-k="5"><b>Execution capped</b><span>Only one major project can run at a time</span></div>
+  </div>
+  <p class="quote" data-k="6"><b>PROBLEM STATEMENT</b>"Because a tiny core team manually prices unstructured client requests without standardized baselines or post-quote change tracking, hidden setup and unbilled revisions erode 15–20% of margins and cap execution at one major project at a time."</p>
+ </div>
+</section>
+
+<!-- 4 -->
+<section class="s">
+ <div class="hero">
+  <div class="hc" data-h="0"><div class="hk">03 · FRAMEWORK</div><div class="hl">Three research lenses. <em>One interlocked system.</em></div><div class="hs">Each lens protects the euro at a different point.</div></div>
+ </div>
+ <div class="content">
+  <div class="kick"><b>03</b>Theoretical framework</div>
+  <h2 class="hx">Three research lenses, <em>interlocked</em> into one system</h2>
+  <div class="chev">
+   <div class="card chv c-a" data-k="1" data-ic="funnel"><div class="no">1</div><h3>Screen &amp; Rule</h3><div class="src">Sull &amp; Eisenhardt (2012)</div><ul><li>Filter low-value inquiries (&lt;€35k boundary).</li><li>Enforce fixed setup &amp; waste policies.</li><li>Pause build if revisions exceed 10%.</li></ul><div class="out"><b>OUTCOME</b>Protects focus</div></div>
+   <div class="card chv c-b" data-k="2" data-ic="lock"><div class="no">2</div><h3>Price &amp; Freeze</h3><div class="src">Pinto (2013) · Flyvbjerg (2009)</div><ul><li>Anchor quotes in Reference Class data.</li><li>Isolate custom items for expert review.</li><li>Freeze baseline quote; log all post-sign edits.</li></ul><div class="out"><b>OUTCOME</b>Protects margin</div></div>
+   <div class="card chv c-c" data-k="3" data-ic="layers"><div class="no">3</div><h3>Buffer &amp; Scale</h3><div class="src">Elton &amp; Roe (1998) · Goldratt (1997)</div><ul><li>Free founder bandwidth from manual quotes.</li><li>Pool safety time into Critical Chain buffers.</li><li>Stagger starts to run 3 parallel streams.</li></ul><div class="out"><b>OUTCOME</b>Unlocks scale</div></div>
+  </div>
+  <div class="card logic" data-k="4"><b>System logic:</b> Simple Rules protect focus → Reference Class &amp; Change Control protect margin → Critical Chain unlocks scale.</div>
+ </div>
+</section>
+
+<!-- 5 -->
+<section class="s">
+ <div class="hero">
+  <div class="hc" data-h="0"><div class="hk">04 · COMMERCIAL PSYCHOLOGY</div><div class="hl">Speed creates <em>hope.</em> Clarity earns <em>trust.</em></div><div class="hs">Same-day quotes win the euro. Itemized invoices keep it.</div></div>
+ </div>
+ <div class="content">
+  <div class="kick"><b>04</b>Commercial psychology &amp; revenue impact</div>
+  <h2 class="hx">Fast quotes spark <em>hope.</em> Transparent bills earn <em>trust.</em></h2>
+  <div class="pipe" data-k="0">
+   <div class="orb"></div>
+   <div class="card st hope">Client request</div><div class="card st hope">Same-day itemized quote</div>
+   <div class="card st trust">Baseline frozen</div><div class="card st trust">Signed change deltas</div><div class="card st trust">Itemized final invoice</div>
+  </div>
+  <div class="phase"><span>AT QUOTE STAGE: SPEED = HOPE</span><span>AT INVOICE STAGE: CLARITY = TRUST</span></div>
+  <div class="two">
+   <div class="card" data-k="1" data-ic="bolt"><h3>Why responding fast wins more sales</h3><p><b>Relieving launch anxiety:</b> retail founders face tight store-opening deadlines. A 10-day quote delay creates doubt; a same-day itemized quote creates momentum.</p><p><b>Empirical evidence:</b> responding within hours rather than days dramatically increases B2B conversion (Oldroyd et al., HBR).</p></div>
+   <div class="card" data-k="2" data-ic="receipt"><h3>Why an itemized final bill builds trust</h3><p><b>Eliminating bill shock:</b> clients accept paying for changes they requested — they resent opaque lump-sum surprises at handover (Pinto, 2013).</p><p><b>Cent-accurate audit trail:</b> Accepted Frozen Quote + Signed Change Deltas proves fairness and turns one-off buyers into repeat accounts.</p></div>
+  </div>
+  <div class="eq" data-k="3">Fast response (hope) + Frozen baseline &amp; signed changes (fairness) = <b>Higher sales + protected margins</b></div>
+ </div>
+</section>
+
+<!-- 6 -->
+<section class="s">
+ <div class="hero">
+  <div class="hc" data-h="0"><div class="hk">05 · WHAT WE RESEARCH NEXT</div><div class="hl">AI reads. Rules price. <em>Humans judge.</em></div><div class="hs">The euro passes three layers — only rules ever set a price.</div></div>
+ </div>
+ <div class="content">
+  <div class="kick"><b>05</b>What we are researching next</div>
+  <h2 class="hx">Can a <em>human-in-the-loop</em> AI quoting workflow break the bottleneck?</h2>
+  <div class="grid6">
+   <div></div>
+   <div class="hd"><b>01 PARSE</b><span>Structured extraction</span></div>
+   <div class="hd"><b>02 ISOLATE</b><span>Catalogue vs. custom</span></div>
+   <div class="hd"><b>03 FREEZE</b><span>Baseline lock</span></div>
+   <div class="hd"><b>04 RECONCILE</b><span>Delta-based invoicing</span></div>
+   <div class="lane" style="color:#9DC2F7">AI<i>language only</i></div>
+   <div class="card cell ai" data-k="1">Messy voice/text notes → standard fixture dimensions; never sets prices.</div>
+   <div></div><div></div><div></div>
+   <div class="lane" style="color:#6FD3B0">Deterministic rules<i>financial logic</i></div>
+   <div></div>
+   <div class="card cell rule" data-k="2">Standard items priced from catalogue &amp; policy rates.</div>
+   <div class="card cell rule" data-k="4">Sending the quote freezes the accepted baseline; edits can't silently erode margin.</div>
+   <div class="card cell rule" data-k="5">Final invoice = Accepted Baseline + Signed Change Deltas, verified to the cent.</div>
+   <div class="lane" style="color:var(--cu2)">Founder<i>human judgment</i></div>
+   <div></div>
+   <div class="card cell hum" data-k="3">Custom unknowns flagged for human pricing.</div>
+   <div></div><div></div>
+  </div>
+  <div class="card princ" data-k="6"><b>Core research principle:</b> separate AI extraction from deterministic pricing. Decoupling natural-language intake (AI) from rule-based financial calculation (waste, setup, markup &amp; frozen change logs) removes hallucination risk from pricing while freeing founder hours for parallel projects.</div>
+ </div>
+</section>
+
+<!-- 7 -->
+<section class="s">
+ <div class="hero">
+  <div class="hc" data-h="0"><div class="hk">06 · BACKED PROOF</div><div class="hl">This logic has <em>already worked.</em></div><div class="hs">Germany · United Kingdom · United States</div></div>
+ </div>
+ <div class="content">
+  <div class="kick"><b>06</b>Backed empirical proof</div>
+  <h2 class="hx">Why this logic works in <em>complex project</em> environments</h2>
+  <div class="rows">
+   <div class="rw hdr"><div>CASE</div><div>SOURCE</div><div>LOGIC APPLIED</div><div>OUTCOME</div></div>
+   <div class="card rw" data-k="1"><div class="c0">Weima Maschinenbau</div><div class="c1x">Sull &amp; Eisenhardt (2012), HBR</div><div>Strict boundary rules (&lt;€40k standard greenlight + 70% upfront payment) to relieve engineering &amp; sales bottlenecks.</div><div class="c3">Cut low-margin quoting waste &amp; stabilized cash flow.</div></div>
+   <div class="card rw" data-k="2"><div class="c0">BAE Systems &amp; Morphy Richards</div><div class="c1x">Elton &amp; Roe (1998) / Goldratt (1997)</div><div>Replaced local task padding with Critical Chain pooled buffers and staggered starts around bottleneck specialists.</div><div class="c3">30–50% shorter lead times &amp; &gt;95% on-time delivery.</div></div>
+   <div class="card rw" data-k="3"><div class="c0">Heathrow Terminal 5</div><div class="c1x">Pinto (2013) &amp; Cooper (1994)</div><div>Replaced adversarial lump-sum estimates and unbilled rework with transparent baseline freezes &amp; gated changes.</div><div class="c3">On-budget delivery &amp; high client-contractor trust.</div></div>
+   <div class="card rw" data-k="4"><div class="c0">Rapid B2B lead response</div><div class="c1x">Oldroyd et al. (2011), HBR</div><div>B2B sales study: quoting within hours instead of days multiplies qualification and close rates.</div><div class="c3">Higher conversion without lowering unit margins.</div></div>
+  </div>
+ </div>
+</section>
+
+<!-- 8 -->
+<section class="s">
+ <div class="hero">
+  <div class="hc" data-h="0"><div class="hk">07 · TRAJECTORY</div><div class="hl">From <em>€0.5M</em> to <em>€2M.</em></div><div class="hs">Discipline first. Then capacity.</div></div>
+ </div>
+ <div class="content">
+  <div class="kick"><b>07</b>Modeling trajectory — assumptions [A] vs. proof [P]</div>
+  <h2 class="hx">How quoting discipline and bottleneck relief <em>unlock €2M</em></h2>
+  <div class="charts">
+   <div class="card chart" data-k="1"><h4>Annual run-rate (€M)</h4><div class="bars">
+    <div class="bc" style="--h:25%"><div class="v">~€0.5M</div><div class="b"></div></div>
+    <div class="bc" style="--h:42.5%"><div class="v">~€0.85M</div><div class="b"></div></div>
+    <div class="bc" style="--h:100%"><div class="v">~€2.0M</div><div class="b"></div></div></div>
+    <div class="xl"><span>Baseline</span><span>Scenario 1</span><span>Scenario 2</span></div></div>
+   <div class="card chart" data-k="2"><h4>Net margin (€k)</h4><div class="bars">
+    <div class="bc" style="--h:5%"><div class="v">~€15k</div><div class="b"></div></div>
+    <div class="bc" style="--h:45.3%"><div class="v">~€136k</div><div class="b"></div></div>
+    <div class="bc" style="--h:100%"><div class="v">~€300k</div><div class="b"></div></div></div>
+    <div class="xl"><span>Baseline</span><span>Scenario 1</span><span>Scenario 2</span></div></div>
+  </div>
+  <div class="scen" data-k="3">
+   <div class="card"><h5>BASELINE · SINGLE STREAM</h5><ul><li>1 major fit-out (~€300k) + small jobs</li><li>Quote turnaround: 5–10 days</li><li>Unbilled setup/rework: 15–20% leak [P]</li><li>Net margin: ~3% (~€15k)</li></ul></div>
+   <div class="card"><h5>SCENARIO 1 · RULE DISCIPLINE</h5><ul><li>Same-day quotes lift win rate (+25%)</li><li>Catalogue rules stop setup underpricing</li><li>Frozen baselines bill 100% of late edits [P]</li><li>Net margin: &gt;16% (~€136k)</li></ul></div>
+   <div class="card"><h5>SCENARIO 2 · 3 PARALLEL STREAMS</h5><ul><li>Retained profits fund 1 Project Lead</li><li>Modular internal frames cut build time</li><li>Critical Chain buffers allow 3 streams</li><li>Net margin: &gt;15% (~€300k+)</li></ul></div>
+  </div>
+  <div class="legend" data-k="4"><b>[A]</b> Working case / modeling assumption to be sensitivity-tested &nbsp;·&nbsp; <b>[P]</b> Literature or deterministic proof</div>
+ </div>
+</section>
+
+<!-- 9 -->
+<section class="s">
+ <div class="hero">
+  <div class="hc" data-h="0"><div class="hk">08 · TRADE-OFFS</div><div class="hl">Every gain has a tension. <em>We test them.</em></div></div>
+ </div>
+ <div class="content">
+  <div class="kick"><b>08</b>Critical trade-offs &amp; analytical scope</div>
+  <h2 class="hx">Key tensions we will <em>stress-test</em> before final recommendations</h2>
+  <div class="ten">
+   <div class="card tn" data-k="1"><div class="n">1</div><h3>Client pushback</h3><div class="q">Will itemized setup lines &amp; frozen change orders deter buyers?</div><div class="t"><b>Hypothesis:</b> fast turnaround + clear upfront revision allowances build trust rather than friction — offsetting any lost price-shoppers.</div></div>
+   <div class="card tn" data-k="2"><div class="n">2</div><h3>Fixed overhead</h3><div class="q">Does hiring a Project Lead create cash risk in quiet quarters?</div><div class="t"><b>Guardrail:</b> phase-gated hiring — only add fixed salaries after quoting discipline banks &gt;15% net margins.</div></div>
+   <div class="card tn" data-k="3"><div class="n">3</div><h3>Boundary filter</h3><div class="q">Could a &lt;€35k rule reject small clients with high repeat potential?</div><div class="t"><b>Nuance:</b> accept &lt;€35k standard catalogue jobs that require zero custom founder design hours.</div></div>
+  </div>
+ </div>
+</section>
+
+<!-- 10 -->
+<section class="s">
+ <div class="hero">
+  <div class="hc" data-h="0"><div class="hk">09 · RESEARCH PLAN</div><div class="hl">Next stop: <em>2 February 2027.</em></div><div class="hs">Phase A · Phase B · Phase C</div></div>
+ </div>
+ <div class="content">
+  <div class="kick"><b>09</b>Research plan to final presentation (2 Feb 2027)</div>
+  <h2 class="hx">Stress-testing trade-offs, and <em>demonstrating</em> the workflow</h2>
+  <div class="gantt">
+   <div class="axis"><div class="tick" style="left:0"><span>9 Dec</span></div><div class="tick" style="left:41.8%"><span>1 Jan</span></div><div class="tick" style="left:100%"><span>2 Feb</span></div></div>
+   <div class="row" style="top:30px" data-k="1"><div class="lab"><b>Phase A</b><span>Sensitivity &amp; capacity simulation</span></div><div class="lanebox"><div class="seg" style="left:0;width:23.6%;background:#5b88c2">9–22 Dec</div></div></div>
+   <div class="row" style="top:150px" data-k="2"><div class="lab"><b>Phase B</b><span>Workflow validation &amp; prototype</span></div><div class="lanebox"><div class="seg" style="left:25.5%;width:47.2%;background:var(--nv)">23 Dec – 18 Jan</div></div></div>
+   <div class="row" style="top:270px" data-k="3"><div class="lab"><b>Phase C</b><span>Final executive recommendations</span></div><div class="lanebox"><div class="dia" style="left:calc(100% - 23px)"></div></div></div>
+  </div>
+  <div class="ph3" data-k="4">
+   <div class="card"><h5>PHASE A · DEC 9 – DEC 22</h5><p>Model best/worst-case financials and quantify founder hours saved per week by automating standard quote calculations.</p></div>
+   <div class="card"><h5>PHASE B · DEC 23 – JAN 18</h5><p>Calibrate deterministic pricing rules, custom flags and frozen change logs to ShopfitCo's parameters for empirical validation.</p></div>
+   <div class="card"><h5>PHASE C · FEB 2, 2027</h5><p>Deliver the 36-month transformation roadmap backed by sensitivity analysis and a live workflow demonstration.</p></div>
+  </div>
+ </div>
+</section>
+
+<!-- 11 CLOSING -->
+<section class="s">
+ <div class="hero">
+  <div class="hc" data-h="0"><div class="hk">THE WAY FORWARD</div><div class="hl">One discipline. <em>Three parallel streams.</em></div><div class="hs">Rules protect the euro — capacity multiplies it.</div></div>
+  <div class="hc" data-h="1"><div class="hk">GROUP 3</div><div class="hl">Sell smarter <em>before</em> selling more.</div></div>
+ </div>
+ <div class="content c11">
+  <div class="kick">Group 3 · FAU IIS Seminar</div>
+  <h2 class="hx">Thank <em>you.</em></h2>
+  <div class="names" data-k="0">Ranjith · Kavya · Narmatha</div>
+  <p class="srcs" data-k="0">Sources: Pinto (2013) · Elton &amp; Roe (1998) · Sull &amp; Eisenhardt (2012) · Flyvbjerg (2009) · Goldratt (1997) · Cooper (1994) · Oldroyd et al. (2011), HBR</p>
+  <div data-k="1"></div>
+ </div>
+</section>
+
+</div></div>
+<div id="flare"></div><div id="flash"></div><div id="grain"></div><div id="vig"></div>
+<div class="lb" id="lbT"></div><div class="lb" id="lbB"></div>
+<div id="seam"></div>
+<div id="endcard"><div class="e1">SHOPFITCO</div><div class="e2">Sell smarter <em>before</em> selling more.</div><div class="e3">Group 3 · Ranjith · Kavya · Narmatha · FAU IIS Seminar</div></div>
+<div id="start"><div class="a">GROUP 3 · FAU IIS SEMINAR</div><div class="c">CLICK OR PRESS ANY KEY TO BEGIN</div></div>
+<div id="hud"><div id="prog"></div></div><div id="pg"></div><div id="snd">♪ SOUND ON · M</div>
+<div id="notes" class="panel"></div><div id="over" class="panel"></div>
+<div id="help" class="panel"><div><b>→ Space click</b>next step</div><div><b>←</b>back</div><div><b>N</b>speaker notes</div><div><b>G</b>all slides</div><div><b>F</b>full screen</div><div><b>M</b>sound on/off</div><div><b>P</b>performance mode</div><div><b>B</b>black screen</div><div><b>Home / End</b>first / last</div><div><b>?</b>this help</div></div>
+<div id="black"></div>
+
+<script>
+(function(){
+"use strict";
+var $=function(q){return document.querySelector(q)};
+var stage=$('#stage'),wrap=$('#wrap'),slides=[].slice.call(document.querySelectorAll('.s'));
+
+/* ---------- storyboard: particle scene + anchor (the euro coin) per hero beat ---------- */
+var CFG=[
+ {hero:['dark','shopfitco'],anc:['spark','title'],amb:'galaxy',ambA:.5},
+ {hero:['t25','t5'],anc:['side','crack'],amb:'nebula',ambA:.32},
+ {hero:['hourglass'],anc:['neck'],amb:'nebula',ambA:.3},
+ {hero:['rings'],anc:['center'],amb:'ringsAmb',ambA:.3},
+ {hero:['ribbon'],anc:['ride'],amb:'ribbonAmb',ambA:.3},
+ {hero:['planes'],anc:['fall'],amb:'nebula',ambA:.3},
+ {hero:['globe'],anc:['orbit'],amb:'globeAmb',ambA:.3},
+ {hero:['bars'],anc:['top'],amb:'nebula',ambA:.3},
+ {hero:['scale'],anc:['pan'],amb:'nebula',ambA:.3},
+ {hero:['tunnel'],anc:['end'],amb:'tunnelAmb',ambA:.28},
+ {hero:['closing','sell'],anc:['triple','nova'],amb:'galaxy',ambA:.55}
+];
+var TEXTSHAPES={shopfitco:1,t25:1,sell:1};
+var TITLES=['Opening','Three numbers','Problem','Framework','Psychology','AI workflow','Proof','Trajectory','Trade-offs','Research plan','Closing'];
+var NOTES=[
+ ['(Silence. Let the heartbeat and the line type out.) "Nuremberg. A shopfitting workshop with a full order book."','(The spark ignites into a euro coin.) "…that keeps almost nothing at the end of the year. Today, follow this one euro of margin through the business."','"Full order books. Empty margins. We are Group 3 — and we show why ShopfitCo cannot sell its way to €2M."'],
+ ['"Every fit-out starts with a 25% gross margin."','(The coin cracks, the number drains.) "Unbilled setup and client revisions leak 15 to 20 points away. Under 5% survives."','"Three numbers explain why selling more will break ShopfitCo."','"About €500k revenue today: one major fit-out plus smaller jobs. Strong demand, fragile profit."','"15 to 20 percent of margin leaks through unbilled setup and revisions."','"Founders price and manage every job by hand: one major project at a time. €2M needs three."','"Out of a 25% gross margin, less than 5% net survives."','"So scaling revenue into this process multiplies rework and losses — not profit."'],
+ ['(Coin stuck in the neck.) "This is not a sales problem. Every euro squeezes through one narrow point: the founders."','"It is a quoting and change-control bottleneck."','"One: ad-hoc quoting. Blank-sheet estimates miss setup, waste and finishing rules."','"Two: unbilled revisions. Client changes are absorbed without price updates."','"Three: founder overload. Estimating eats the hours needed for parallel jobs."','"Result one: 15 to 20 percent margin erosion."','"Result two: execution capped at one major project."','(Read the problem statement slowly.)'],
+ ['(Coin held in the centre of three rings.) "Three research lenses — and they lock together around the euro."','"Three lenses, one system."','"Screen and Rule, Sull and Eisenhardt: filter low-value inquiries, fix setup policies. This protects focus."','"Price and Freeze, Pinto and Flyvbjerg: anchor quotes in reference data and freeze the baseline. This protects margin."','"Buffer and Scale, Elton, Roe and Goldratt: free founder time, pool buffers, run three streams. This unlocks scale."','"Rules protect focus, change control protects margin, Critical Chain unlocks scale."'],
+ ['(Coin rides the ribbon from blue to copper.) "Speed creates hope. Clarity earns trust."','"From request to invoice: the first two steps create hope, the last three build trust."','"At quote stage: a same-day quote turns launch anxiety into momentum — and fast B2B responses convert far better."','"At invoice stage: clients pay for changes they asked for. They resent surprises."','"Fast response plus fair billing: higher sales and protected margins."'],
+ ['(Coin falls through three layers.) "AI reads. Rules price. Humans judge."','"Our research question: can a human-in-the-loop AI quoting workflow break the bottleneck?"','"AI does language only: messy notes become standard fixture dimensions. It never sets a price."','"Deterministic rules price standard items from the catalogue."','"Anything custom is flagged for the founder."','"Sending the quote freezes the baseline."','"Final invoice equals baseline plus signed changes, verified to the cent."','"Separating extraction from pricing removes hallucination risk from the money."'],
+ ['(Coin orbits the globe.) "This logic has already worked — in Germany, the UK and the US."','"Why it works in complex project environments."','"Weima used strict boundary rules to cut low-margin quoting waste."','"BAE Systems and Morphy Richards used Critical Chain buffers: 30 to 50 percent shorter lead times."','"Heathrow Terminal 5 replaced lump-sum estimates with baseline freezes and gated changes."','"And responding within hours instead of days multiplies B2B close rates."'],
+ ['(Columns grow; the coin rises on the tallest.) "From half a million to two million — discipline first, then capacity."','"Here is how we model it."','"Run-rate: €0.5M today, about €0.85M with quoting discipline, €2M with three streams."','"Net margin: from about €15k, to €136k, to over €300k."','"Each scenario builds on the last."','"Every number is labelled: [A] assumptions we will sensitivity-test, [P] literature or deterministic proof."'],
+ ['(Coin on the balance.) "Every gain has a tension. We test them before we recommend anything."','"Three tensions."','"Will itemized lines deter buyers? We test whether speed and clarity build trust instead."','"Does a Project Lead create cash risk? Hire only after margins exceed 15 percent."','"Could the €35k rule lose good small clients? Keep small catalogue jobs that need no custom design hours."'],
+ ['(Fly through the tunnel towards the coin.) "Next stop: 2 February 2027."','"Our plan to the final presentation."','"Phase A: sensitivity and capacity simulation until 22 December."','"Phase B: calibrate the rules and validate the workflow prototype until 18 January."','"Phase C: final recommendations and a live workflow demo on 2 February."','"A 36-month roadmap backed by numbers and a working demonstration."'],
+ ['(One coin becomes three.) "One discipline. Three parallel streams."','(Supernova.) "Sell smarter before selling more."','"Thank you."','(Curtain closes. Pause. Then invite questions.)']
+];
+
+/* ---------- callouts: labelled points on the particle illustrations ---------- */
+function LL(la,lo){la*=Math.PI/180;lo*=Math.PI/180;var r=384;return[Math.cos(la)*Math.sin(lo)*r,-Math.sin(la)*r-130,-Math.cos(la)*Math.cos(lo)*r]}
+var CALL={
+ hourglass:[{p:[0,-420,0],o:[330,-30],t:'INPUT',s:'Client requests & revisions'},{p:[22,-120,0],o:[360,10],t:'THE NECK',s:'Founders price every job by hand'},{p:[0,180,0],o:[-340,10],t:'OUTPUT',s:'1 major project at a time'}],
+ rings:[{p:[-380,-90,0],o:[-210,-120],t:'SCREEN & RULE',s:'protects focus'},{p:[0,-470,0],o:[300,-20],t:'PRICE & FREEZE',s:'protects margin'},{p:[240,-90,0],o:[260,150],t:'BUFFER & SCALE',s:'unlocks scale'}],
+ ribbon:[{p:function(t){return ribbonPt(-640,t)},o:[-60,-190],t:'QUOTE STAGE',s:'speed → hope'},{p:function(t){return ribbonPt(640,t)},o:[60,-190],t:'INVOICE STAGE',s:'clarity → trust'}],
+ planes:[{p:[-850,-300,0],o:[-150,-20],t:'AI',s:'reads language only'},{p:[-850,-60,0],o:[-150,-20],t:'RULES',s:'price · freeze · reconcile'},{p:[-850,180,0],o:[-150,-20],t:'FOUNDER',s:'judges custom items'}],
+ globe:[{p:LL(49.05,9.25),o:[260,-100],t:'GERMANY',s:'Weima · boundary rules'},{p:LL(51.5,-0.12),o:[-280,-160],t:'UNITED KINGDOM',s:'BAE · Morphy Richards · Heathrow T5'},{p:LL(42.37,-71.1),o:[-260,120],t:'UNITED STATES',s:'Oldroyd et al. · HBR'}],
+ bars:[{p:[-420,60,0],o:[-60,-90],t:'BASELINE',s:'~€0.5M · ~€15k net',spin:1,d:2.2},{p:[0,-52,0],o:[0,-110],t:'RULE DISCIPLINE',s:'~€0.85M · ~€136k net',spin:1,d:2.2},{p:[420,-420,0],o:[260,-30],t:'3 PARALLEL STREAMS',s:'~€2M · ~€300k+ net',spin:1,d:2.2}],
+ scale:[{p:function(t){var e=panPt(-1,t);return[e[0],e[1],0]},o:[-140,170],t:'DISCIPLINE',s:'Faster quotes · frozen baselines'},{p:function(t){var e=panPt(1,t);return[e[0],e[1],0]},o:[140,170],t:'TENSIONS',s:'Pushback · overhead · small jobs'},{p:[0,-300,0],o:[0,-120],t:'STRESS-TEST',s:'before we recommend'}]
+};
+function ribbonPt(x,t){var u=x/2100+.5,env=Math.sin(u*Math.PI);return[x,Math.sin(u*8+t*.9)*110*env-100,Math.cos(u*6+t*.6)*150*env]}
+function panPt(side,t){var a=Math.sin(t*.9)*.09;return[side*520*Math.cos(a),-300+side*520*Math.sin(a)+230]}
+
+/* ---------- anchor targets (world space) ---------- */
+function fr(x){return x-Math.floor(x)}
+var ANCH={
+ spark:function(){return{x:0,y:-100,z:0,r:7,mode:'spark'}},
+ title:function(){return{x:0,y:-440,z:0,r:62,mode:'coin'}},
+ side:function(){return{x:660,y:-120,z:0,r:92,mode:'coin'}},
+ crack:function(){return{x:660,y:-120,z:0,r:92,mode:'crack'}},
+ neck:function(){return{x:0,y:-120,z:0,r:42,mode:'squeeze'}},
+ center:function(){return{x:0,y:-90,z:0,r:70,mode:'coin'}},
+ ride:function(t){var p=ribbonPt(Math.sin(t*.35)*650,t);return{x:p[0],y:p[1],z:p[2],r:55,mode:'coin'}},
+ fall:function(t){return{x:0,y:-380+fr(t*.2)*580,z:0,r:50,mode:'coin'}},
+ orbit:function(t){var a=t*.45,x=Math.cos(a)*620,z=Math.sin(a)*620;return{x:x,y:-130+Math.sin(a)*40,z:z,r:50,mode:'coin',a:(z>150&&Math.abs(x)<420)?.22:1}},
+ top:function(t){var g=Math.min(1,Math.max(0,(t-.5)/1.8));g=1-Math.pow(1-g,3);return{x:420,y:220-640*g-85,z:0,r:56,mode:'coin',spin:true}},
+ pan:function(t){var e=panPt(-1,t);return{x:e[0],y:e[1]-62,z:0,r:56,mode:'coin'}},
+ end:function(){return{x:0,y:-20,z:2400,r:170,mode:'glow'}},
+ triple:function(){return{x:0,y:-120,z:0,r:52,mode:'triple'}},
+ nova:function(){return{x:0,y:-440,z:0,r:66,mode:'nova'}}
+};
+
+/* ---------- text splitting & icons ---------- */
+function splitChars(el){var i=0;(function walk(n){[].slice.call(n.childNodes).forEach(function(c){
+ if(c.nodeType===3){var f=document.createDocumentFragment();c.textContent.split(/(\s+)/).forEach(function(w){if(!w)return;if(/^\s+$/.test(w)){f.appendChild(document.createTextNode(' '));return}
+  var wd=document.createElement('span');wd.className='wd';w.split('').forEach(function(ch){var s=document.createElement('span');s.className='ch';s.style.setProperty('--i',i++);s.textContent=ch;wd.appendChild(s)});f.appendChild(wd)});c.parentNode.replaceChild(f,c)}
+ else if(c.nodeType===1&&c.tagName!=='BR')walk(c)})})(el)}
+function splitWords(el){var i=0;(function walk(n){[].slice.call(n.childNodes).forEach(function(c){
+ if(c.nodeType===3){var f=document.createDocumentFragment();c.textContent.split(/(\s+)/).forEach(function(w){if(!w)return;if(/^\s+$/.test(w)){f.appendChild(document.createTextNode(' '));return}
+  var m=document.createElement('span');m.className='wm';var s=document.createElement('span');s.className='wi';s.style.setProperty('--i',i++);s.textContent=w;m.appendChild(s);f.appendChild(m)});c.parentNode.replaceChild(f,c)}
+ else if(c.nodeType===1&&c.tagName!=='BR')walk(c)})})(el)}
+document.querySelectorAll('.hc:not(.type) .hl').forEach(splitChars);
+document.querySelectorAll('.hc.type .hl').forEach(function(e){e.dataset.txt=e.textContent});
+document.querySelectorAll('.hx').forEach(splitWords);
+document.querySelectorAll('.flow path[data-p]').forEach(function(p){var c=p.cloneNode(true);c.classList.add('comet');p.parentNode.appendChild(c)});
+var ICONS={coins:'M10 14a14 5 0 1 0 28 0a14 5 0 1 0-28 0M10 14v8a14 5 0 0 0 28 0v-8M10 22v8a14 5 0 0 0 28 0v-8',drop:'M24 6C24 6 12 20 12 29a12 12 0 0 0 24 0C36 20 24 6 24 6zM18 30a6 6 0 0 0 6 6',team:'M12 18a5 5 0 1 0 10 0a5 5 0 1 0-10 0M26 18a5 5 0 1 0 10 0a5 5 0 1 0-10 0M6 38c0-6 4-10 11-10s11 4 11 10M24 38c0-6 4-10 9-10s9 4 9 10',funnel:'M8 10h32L28 26v12l-8 4V26z',lock:'M14 22h20v18H14zM18 22v-6a6 6 0 0 1 12 0v6M24 29v5',layers:'M24 8l16 8-16 8-16-8zM8 24l16 8 16-8M8 32l16 8 16-8',bolt:'M26 4L10 28h12l-2 16 16-24H24z',receipt:'M12 6h24v36l-4-3-4 3-4-3-4 3-4-3-4 3zM17 16h14M17 23h14M17 30h9'};
+document.querySelectorAll('[data-ic]').forEach(function(el){var d=ICONS[el.dataset.ic];if(d)el.insertAdjacentHTML('afterbegin','<svg class="ic" viewBox="0 0 48 48" aria-hidden="true"><path pathLength="1" d="'+d+'"/></svg>')});
+slides.forEach(function(s,i){var mx=0;s.querySelectorAll('.content [data-k]').forEach(function(e){mx=Math.max(mx,+e.dataset.k)});CFG[i].C=mx;CFG[i].h=CFG[i].hero.length});
+function maxBeat(i){return CFG[i].h+CFG[i].C}
+
+/* ---------- audio (synthesised, no files) ---------- */
+var AC=null,MG=null,NB=null,soundOn=true;
+function initAudio(){try{AC=new (window.AudioContext||window.webkitAudioContext)();MG=AC.createGain();MG.gain.value=soundOn?.9:0;MG.connect(AC.destination);
+ NB=AC.createBuffer(1,AC.sampleRate*2,AC.sampleRate);var d=NB.getChannelData(0);for(var i=0;i<d.length;i++)d[i]=Math.random()*2-1;
+ var lp=AC.createBiquadFilter();lp.type='lowpass';lp.frequency.value=340;var g=AC.createGain();g.gain.setValueAtTime(0,AC.currentTime);g.gain.linearRampToValueAtTime(.05,AC.currentTime+8);
+ [55,82.41,110.6].forEach(function(f,k){var o=AC.createOscillator();o.type=k===1?'triangle':'sine';o.frequency.value=f;o.detune.value=(k-1)*6;o.connect(lp);o.start()});
+ var lfo=AC.createOscillator();lfo.frequency.value=.06;var lg=AC.createGain();lg.gain.value=150;lfo.connect(lg);lg.connect(lp.frequency);lfo.start();lp.connect(g);g.connect(MG)}catch(e){AC=null}}
+function ok(){return AC&&soundOn}
+function nsrc(){var s=AC.createBufferSource();s.buffer=NB;s.loop=true;return s}
+function whoosh(dur,gain,down){if(!ok())return;var t=AC.currentTime,s=nsrc(),bp=AC.createBiquadFilter(),g=AC.createGain();bp.type='bandpass';bp.Q.value=1.1;
+ if(down){bp.frequency.setValueAtTime(3000,t);bp.frequency.exponentialRampToValueAtTime(140,t+dur)}else{bp.frequency.setValueAtTime(180,t);bp.frequency.exponentialRampToValueAtTime(3600,t+dur*.92)}
+ g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(gain,t+dur*(down?.15:.85));g.gain.linearRampToValueAtTime(0,t+dur);s.connect(bp);bp.connect(g);g.connect(MG);s.start(t);s.stop(t+dur+.05)}
+function impact(gain){if(!ok())return;var t=AC.currentTime,o=AC.createOscillator(),g=AC.createGain();o.type='sine';o.frequency.setValueAtTime(120,t);o.frequency.exponentialRampToValueAtTime(32,t+.9);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(gain,t+.015);g.gain.exponentialRampToValueAtTime(.001,t+1.9);o.connect(g);g.connect(MG);o.start(t);o.stop(t+2);
+ var s=nsrc(),lp=AC.createBiquadFilter(),g2=AC.createGain();lp.type='lowpass';lp.frequency.value=900;g2.gain.setValueAtTime(gain*.5,t);g2.gain.exponentialRampToValueAtTime(.001,t+.35);s.connect(lp);lp.connect(g2);g2.connect(MG);s.start(t);s.stop(t+.4);
+ var o2=AC.createOscillator(),g3=AC.createGain();o2.type='sine';o2.frequency.value=1320;g3.gain.setValueAtTime(0,t);g3.gain.linearRampToValueAtTime(gain*.05,t+.05);g3.gain.exponentialRampToValueAtTime(.001,t+2.4);o2.connect(g3);g3.connect(MG);o2.start(t);o2.stop(t+2.5)}
+function thump(g){if(!ok())return;var t=AC.currentTime,o=AC.createOscillator(),gg=AC.createGain();o.type='sine';o.frequency.setValueAtTime(68,t);o.frequency.exponentialRampToValueAtTime(38,t+.25);gg.gain.setValueAtTime(0,t);gg.gain.linearRampToValueAtTime(.32*g,t+.01);gg.gain.exponentialRampToValueAtTime(.001,t+.4);o.connect(gg);gg.connect(MG);o.start(t);o.stop(t+.45)}
+function coinRing(){if(!ok())return;var t=AC.currentTime;[1567,2093,2637].forEach(function(f,k){var o=AC.createOscillator(),g=AC.createGain();o.type='sine';o.frequency.value=f;g.gain.setValueAtTime(0,t+k*.03);g.gain.linearRampToValueAtTime(.035,t+k*.03+.01);g.gain.exponentialRampToValueAtTime(.001,t+1.6);o.connect(g);g.connect(MG);o.start(t);o.stop(t+1.7)})}
+function click(){if(!ok())return;var t=AC.currentTime,s=nsrc(),hp=AC.createBiquadFilter(),g=AC.createGain();hp.type='highpass';hp.frequency.value=3000;g.gain.setValueAtTime(.05,t);g.gain.exponentialRampToValueAtTime(.001,t+.03);s.connect(hp);hp.connect(g);g.connect(MG);s.start(t);s.stop(t+.04)}
+function tick(){if(!ok())return;var t=AC.currentTime,o=AC.createOscillator(),g=AC.createGain();o.frequency.value=1700;g.gain.setValueAtTime(.04,t);g.gain.exponentialRampToValueAtTime(.001,t+.07);o.connect(g);g.connect(MG);o.start(t);o.stop(t+.08)}
+function fallS(){if(!ok())return;var t=AC.currentTime,o=AC.createOscillator(),g=AC.createGain();o.type='triangle';o.frequency.setValueAtTime(760,t);o.frequency.exponentialRampToValueAtTime(55,t+2.2);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.07,t+.1);g.gain.exponentialRampToValueAtTime(.001,t+2.4);o.connect(g);g.connect(MG);o.start(t);o.stop(t+2.5);whoosh(2.2,.08,true)}
+function swell(){whoosh(1.6,.1);if(!ok())return;var t=AC.currentTime,o=AC.createOscillator(),g=AC.createGain();o.type='sine';o.frequency.setValueAtTime(196,t);o.frequency.linearRampToValueAtTime(294,t+1.6);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.05,t+.8);g.gain.exponentialRampToValueAtTime(.001,t+2.6);o.connect(g);g.connect(MG);o.start(t);o.stop(t+2.7)}
+
+/* ---------- particle engine ---------- */
+var cv=$('#fx'),ctx=cv.getContext('2d'),W=0,H=0,DPR=Math.min(window.devicePixelRatio||1,2),SC=1,offX=0,offY=0;
+var N=5000,STEP=1;
+var px=new Float32Array(N),py=new Float32Array(N),pz=new Float32Array(N),vx=new Float32Array(N),vy=new Float32Array(N),vz=new Float32Array(N),pa=new Float32Array(N),pc=new Uint8Array(N),q1=new Float32Array(N),q2=new Float32Array(N),q3=new Float32Array(N),ptx=new Float32Array(N),pty=new Float32Array(N),ptz=new Float32Array(N);
+for(var i=0;i<N;i++){q1[i]=Math.random();q2[i]=Math.random();q3[i]=Math.random();px[i]=(Math.random()-.5)*3600;py[i]=(Math.random()-.5)*2000;pz[i]=(Math.random()-.5)*2400}
+var COLS=[[205,222,255],[80,145,245],[240,128,78],[60,205,150],[140,160,195],[255,236,212]],SPR=COLS.map(function(c){var s=document.createElement('canvas');s.width=s.height=64;var x=s.getContext('2d'),g=x.createRadialGradient(32,32,0,32,32,32);
+ g.addColorStop(0,'rgba('+Math.min(255,c[0]+60)+','+Math.min(255,c[1]+60)+','+Math.min(255,c[2]+60)+',1)');g.addColorStop(.22,'rgba('+c+',.85)');g.addColorStop(.55,'rgba('+c+',.18)');g.addColorStop(1,'rgba('+c+',0)');x.fillStyle=g;x.fillRect(0,0,64,64);return s});
+function R(){return Math.random()}function Gs(){return (R()+R()+R()-1.5)/1.5}
+function mk(){return{x:new Float32Array(N),y:new Float32Array(N),z:new Float32Array(N),c:new Uint8Array(N),a:new Float32Array(N),m:new Uint8Array(N)}}
+function halo(A,i){var r=900+R()*1300,t=R()*6.283,p=Math.acos(2*R()-1);A.x[i]=r*Math.sin(p)*Math.cos(t);A.y[i]=r*Math.cos(p)*.6;A.z[i]=r*Math.sin(p)*Math.sin(t);A.c[i]=R()<.5?0:4;A.a[i]=.16}
+function genDust(){var A=mk();for(var i=0;i<N;i++){A.x[i]=(R()-.5)*3800;A.y[i]=(R()-.5)*2200;A.z[i]=(R()-.5)*2600;var r=R();A.c[i]=r<.12?2:r<.55?0:4;A.a[i]=.2+R()*.4}return A}
+function genGalaxy(){var A=mk();for(var i=0;i<N;i++){var arm=i%3,rr=Math.pow(R(),1.7),r=50+rr*1600,th=arm*2.0944+r*.0034+Gs()*.35*(1-rr*.6);
+ A.x[i]=Math.cos(th)*r+Gs()*50;A.z[i]=Math.sin(th)*r+Gs()*50;A.y[i]=Gs()*(18+70*(1-rr));A.c[i]=r<300?5:(R()<.55-rr*.4?2:(R()<.5?1:0));A.a[i]=.35+R()*.55}return A}
+var FONT="'Segoe UI','Helvetica Neue',Arial,sans-serif";
+function genText(lines,o){var A=mk(),cw=2000,chh=900,c=document.createElement('canvas');c.width=cw;c.height=chh;var x=c.getContext('2d'),fs=o.size;
+ x.font='900 '+fs+'px '+FONT;var w=0;lines.forEach(function(l){w=Math.max(w,x.measureText(l).width)});if(w>o.maxW)fs=fs*o.maxW/w;
+ x.font='900 '+fs+'px '+FONT;x.textAlign='center';x.textBaseline='middle';x.fillStyle='#fff';var lh=fs*1.04;
+ lines.forEach(function(l,li){x.fillText(l,cw/2,chh/2+(li-(lines.length-1)/2)*lh)});
+ var d=x.getImageData(0,0,cw,chh).data,pts=[];for(var yy=0;yy<chh;yy+=3)for(var xx=0;xx<cw;xx+=3)if(d[(yy*cw+xx)*4+3]>140)pts.push(xx,yy);
+ var np=pts.length/2,K=Math.min(np,Math.floor(N*(o.frac||.8))),idx=new Uint32Array(np);for(var i=0;i<np;i++)idx[i]=i;
+ for(i=0;i<K;i++){var j=i+Math.floor(R()*(np-i)),t=idx[i];idx[i]=idx[j];idx[j]=t}
+ for(i=0;i<N;i++){if(i<K){var p=idx[i],X=pts[2*p]-cw/2+(R()-.5)*2.4,Y=pts[2*p+1]-chh/2+(o.y||0)+(R()-.5)*2.4;A.x[i]=X;A.y[i]=Y;A.z[i]=(R()-.5)*26;A.c[i]=o.col(X,Y);A.a[i]=.95}
+  else if(o.rest==='fall'){A.m[i]=1;A.c[i]=2;A.a[i]=.9}else halo(A,i)}return A}
+var LOC=[[49.05,9.25],[51.5,-0.12],[53.5,-1.1],[42.37,-71.1]];
+function ll(la,lo){return[Math.cos(la)*Math.sin(lo),-Math.sin(la),-Math.cos(la)*Math.cos(lo)]}
+function genGlobe(){var A=mk(),nS=Math.floor(N*.72),nC=Math.floor(N*.1),Rr=380;
+ for(var i=0;i<nS;i++){var yy=1-2*(i+.5)/nS,rr=Math.sqrt(1-yy*yy),th=i*2.39996;A.x[i]=Math.cos(th)*rr*Rr;A.y[i]=yy*Rr-130;A.z[i]=Math.sin(th)*rr*Rr;A.c[i]=R()<.25?1:4;A.a[i]=.38}
+ for(i=nS;i<nS+nC;i++){var L=LOC[i%LOC.length],la=(L[0]+Gs()*1.6)*Math.PI/180,lo=(L[1]+Gs()*2.2)*Math.PI/180,v=ll(la,lo);A.x[i]=v[0]*Rr*1.01;A.y[i]=v[1]*Rr*1.01-130;A.z[i]=v[2]*Rr*1.01;A.c[i]=R()<.5?5:2;A.a[i]=1}
+ return A}
+var ARCS=[[0,1],[1,3],[0,2]].map(function(p){var a=LOC[p[0]],b=LOC[p[1]];return[ll(a[0]*Math.PI/180,a[1]*Math.PI/180),ll(b[0]*Math.PI/180,b[1]*Math.PI/180)]});
+function slerp(a,b,u){var d=Math.max(-1,Math.min(1,a[0]*b[0]+a[1]*b[1]+a[2]*b[2])),w=Math.acos(d),s=Math.sin(w)||1e-6,k1=Math.sin((1-u)*w)/s,k2=Math.sin(u*w)/s;return[a[0]*k1+b[0]*k2,a[1]*k1+b[1]*k2,a[2]*k1+b[2]*k2]}
+function ST(gen){var A=null;return{dyn:false,prep:function(){if(!A)A=gen()},f:function(i,t,o){o.x=A.x[i]+Math.sin(t*1.3+q1[i]*40)*1.4;o.y=A.y[i]+Math.cos(t*1.1+q2[i]*40)*1.4;o.z=A.z[i];o.c=A.c[i];o.a=A.a[i];o.m=A.m[i]}}}
+function V(b,cam,ex){var s={dyn:b.dyn,prep:b.prep,f:b.f,cam:cam,spin:0,osc:0};for(var k in ex)s[k]=ex[k];return s}
+var gal=ST(genGalaxy),glb=ST(genGlobe);
+function ringF(i,t,o){var j=i%3,th=q1[i]*6.2832+t*(q3[i]<.3?.45:.06)*(j===1?-1:1),ja=(q2[i]-.5)*16,jb=(q3[i]-.5)*16,A=380,B=240,ca=Math.cos(th)*A,sb=Math.sin(th)*B;
+ if(j===0){o.x=ca;o.y=sb;o.z=ja}else if(j===1){o.x=ja;o.y=ca;o.z=sb}else{o.x=sb;o.y=jb;o.z=ca}o.y-=90;o.c=q2[i]<.07?5:[4,1,2][j];o.a=.85;o.m=0}
+function globeF(i,t,o){var nS=Math.floor(N*.82);if(i<nS){glb.f(i,t,o);return}var a=ARCS[i%3],u=fr(q1[i]+t*.18),v=slerp(a[0],a[1],u),h=380*(1+.24*Math.sin(Math.PI*u));o.x=v[0]*h;o.y=v[1]*h-130;o.z=v[2]*h;o.c=5;o.a=.85;o.m=0}
+var BH=[160,272,640],BC=[4,1,2],BX=[-420,0,420],BS=[.5/3.35,.85/3.35];
+function barsF(i,t,o){var r=i/N,base=220;o.m=0;if(r<.12){o.x=(q1[i]-.5)*1800;o.z=(q2[i]-.5)*1000;o.y=base+4;o.c=4;o.a=.22;return}
+ var rr=(r-.12)/.88,j=rr<BS[0]?0:rr<BS[0]+BS[1]?1:2,g=Math.min(1,Math.max(0,(t-.25*j)/1.8));g=1-Math.pow(1-g,3);var Hh=BH[j]*g,w=75,f=Math.floor(q1[i]*5),a=fr(q1[i]*5);
+ if(f===4){o.x=(q2[i]-.5)*2*w;o.z=(q3[i]-.5)*2*w;o.y=base-Hh;o.c=5;o.a=.95}else{var e=-w+a*2*w;if(f===0){o.x=e;o.z=-w}else if(f===1){o.x=w;o.z=e}else if(f===2){o.x=-e;o.z=w}else{o.x=-w;o.z=-e}o.y=base-q2[i]*Hh;o.c=BC[j];o.a=.8}
+ o.x+=BX[j]}
+function scaleF(i,t,o){var r=i/N,a=Math.sin(t*.9)*.09,ca=Math.cos(a),sa=Math.sin(a),PY=-300;o.m=0;
+ function E(side){return[side*520*ca,PY+side*520*sa]}
+ if(r<.22){var u=q1[i]*2-1,x=u*520,y=(q2[i]-.5)*16;o.x=x*ca-y*sa;o.y=PY+x*sa+y*ca;o.z=(q3[i]-.5)*16;o.c=q2[i]<.2?5:0;o.a=.9}
+ else if(r<.32){o.x=(q2[i]-.5)*14;o.y=PY+q1[i]*500;o.z=(q3[i]-.5)*14;o.c=0;o.a=.8}
+ else if(r<.40){o.x=(q1[i]-.5)*420;o.y=PY+500+(q2[i]-.5)*12;o.z=(q3[i]-.5)*160;o.c=4;o.a=.7}
+ else{var side=q3[i]<.5?-1:1,e=E(side);if(r<.55){var k=Math.floor(q2[i]*3)*2.0944,P=[e[0]+130*Math.cos(k),e[1]+230,130*Math.sin(k)];o.x=e[0]+(P[0]-e[0])*q1[i];o.y=e[1]+(P[1]-e[1])*q1[i];o.z=P[2]*q1[i];o.c=4;o.a=.6}
+  else{var rr=Math.sqrt(q1[i])*135,th=q2[i]*6.2832;o.x=e[0]+rr*Math.cos(th);o.y=e[1]+230+(1-(rr/135)*(rr/135))*40;o.z=rr*Math.sin(th);o.c=side<0?2:1;o.a=.9}}}
+var SH={
+ dark:V(ST(genDust),{d:1000},{spin:.008}),
+ galaxy:V(gal,{d:1500,p:.62},{spin:.05}),
+ closing:V(gal,{d:1250,p:.55},{spin:.14}),
+ nebula:V(gal,{d:2300,p:1.05},{spin:.03}),
+ shopfitco:V(ST(function(){return genText(['SHOPFITCO'],{size:300,maxW:1450,y:-110,frac:.8,col:function(x){var u=(x+725)/1450;return u<.35?0:u<.65?(R()<.5?0:1):(R()<.6?2:5)}})}),{d:1000}),
+ t25:V(ST(function(){return genText(['25%'],{size:540,maxW:1100,y:-120,frac:.8,col:function(){return R()<.25?5:2}})}),{d:1000}),
+ t5:V(ST(function(){return genText(['<5%'],{size:380,maxW:900,y:-120,frac:.2,rest:'fall',col:function(){return R()<.3?5:2}})}),{d:1000}),
+ sell:V(ST(function(){return genText(['SELL SMARTER'],{size:240,maxW:1500,y:-110,frac:.8,col:function(x){var u=(x+750)/1500;return u<.5?(R()<.7?2:5):(R()<.6?5:0)}})}),{d:1000}),
+ hourglass:{dyn:true,cam:{d:1300,p:.12},spin:0,f:function(i,t,o){var u=fr(q1[i]+t*.055*(.7+q2[i]*.6)),k=Math.abs(2*u-1),r=22+300*Math.pow(k,1.35)+q3[i]*26*k,th=q2[i]*6.2832+t*.3*(1-k*.6);o.x=Math.cos(th)*r;o.z=Math.sin(th)*r;o.y=(u-.5)*620-120;o.c=k<.1?5:(u<.5?1:2);o.a=k<.1?1:.72;o.m=0}},
+ rings:{dyn:false,cam:{d:1600,p:.35},spin:0,f:ringF},
+ ribbon:{dyn:true,cam:{d:1200,p:.15},spin:0,f:function(i,t,o){var u=fr(q1[i]+t*.045),env=Math.sin(u*Math.PI),b=q2[i]-.5;o.x=(u-.5)*2100;o.y=Math.sin(u*8+t*.9)*110*env+b*90*(.35+.65*env)-100;o.z=Math.cos(u*6+t*.6)*150*env+(q3[i]-.5)*70;o.c=u<.42?1:u>.58?2:5;o.a=.25+.75*env;o.m=0}},
+ planes:{dyn:true,cam:{d:1750,p:.6},spin:0,f:function(i,t,o){var r=i/N;o.m=0;if(r<.85){var L=Math.floor(q1[i]*3);o.x=(q2[i]-.5)*1700;o.z=(q3[i]-.5)*900;o.y=[-240,0,240][L]+Math.sin(o.x*.004+t*1.2+L)*12-60;o.c=[1,3,2][L];o.a=.55}else{var col=Math.floor(q2[i]*12);o.x=(col/11-.5)*1400;o.z=((col*7)%12/11-.5)*700;o.y=-240+fr(q1[i]+t*.35)*480-60;o.c=5;o.a=.95}}},
+ globe:{dyn:true,cam:{d:1450,p:.25},spin:0,f:globeF},
+ bars:{dyn:true,cam:{d:1600,p:.28},spin:0,osc:.32,f:barsF},
+ scale:{dyn:true,cam:{d:1400,p:.1},spin:0,f:scaleF},
+ tunnel:{dyn:true,cam:{d:1000,p:0},spin:0,f:function(i,t,o){var g=fr(q1[i]*37)<.14,base=g?Math.floor(q1[i]*9)/9:q1[i],u=fr(base+t*.11),th=q2[i]*6.2832+t*.15,r=430+q3[i]*70;o.x=Math.cos(th)*r;o.y=Math.sin(th)*r;o.z=2800-u*3600;o.c=g?2:(q3[i]<.5?1:4);o.a=g?1:.6;o.m=0}}
+};
+SH.ringsAmb=V(SH.rings,{d:2700,p:.35},{spin:.12});
+SH.ribbonAmb=V(SH.ribbon,{d:1900,p:.2});
+SH.globeAmb=V(SH.globe,{d:2500,p:.25},{spin:.1});
+SH.tunnelAmb=V(SH.tunnel,{d:1000,p:0});
+glb.prep();Object.keys(SH).forEach(function(k){if(SH[k].prep)SH[k].prep()});
+
+/* ---------- state ---------- */
+var cur=0,beat=0,started=false,timers=[],T=0,tAct=0,shapeName='',CUR=SH.dark,first=true,gA=0,gT=.3,mode='hero',focusB=0,trail=0,shake=0,shx=0,shy=0,pulse=0,lastPh=0;
+var cam={d:1000,p:0,y:0,r:0},camT={d:1000,p:0,y:0,r:0},mouse={x:0,y:0},O={x:0,y:0,z:0,c:0,a:0,m:0};
+var G={cs:1,sn:0,cyw:1,syw:0,cp:1,spp:0,cr:1,sr:0,D:1000,cy:0};
+var anchorName='spark',AS={x:0,y:0,r:0,a:0,mode:'spark',init:false};
+var callList=null,callStart=0,callA=0,drops=[],waves=[];
+var ready=false,trans=null,DIN=1.05,DOUT=1.3,LZ=Math.log(60);
+
+function setShape(n){if(n===shapeName)return;shapeName=n;CUR=SH[n];tAct=T;first=true;var c=CUR.cam||{};camT={d:c.d||1000,p:c.p||0,y:c.y||0,r:c.r||0};
+ for(var i=0;i<N;i++){vx[i]+=(R()-.5)*3;vy[i]+=(R()-.5)*3;vz[i]+=(R()-.5)*3}}
+function snap(){cam.d=camT.d;cam.p=camT.p;cam.y=camT.y;cam.r=camT.r;var sp=(CUR.spin||0)*T+(CUR.osc?CUR.osc*Math.sin(T*.25):0),cs=Math.cos(sp),sn=Math.sin(sp);
+ for(var i=0;i<N;i++){CUR.f(i,0,O);var X=O.x*cs-O.z*sn,Z=O.x*sn+O.z*cs;px[i]=ptx[i]=X;py[i]=pty[i]=O.y;pz[i]=ptz[i]=Z;vx[i]=vy[i]=vz[i]=0;pa[i]=O.a;pc[i]=O.c}first=false}
+function resize(){W=innerWidth;H=innerHeight;cv.width=W*DPR;cv.height=H*DPR;SC=Math.min(W/1920,H/1080);offX=(W-1920*SC)/2;offY=(H-1080*SC)/2;
+ stage.style.transform='translate('+offX+'px,'+offY+'px) scale('+SC+')'}
+addEventListener('resize',resize);resize();
+
+function project(x,y,z,spin){var X=x,Z=z;if(spin){X=x*G.cs-z*G.sn;Z=x*G.sn+z*G.cs}var Y=y+G.cy,x1=X*G.cyw-Z*G.syw,z1=X*G.syw+Z*G.cyw,y1=Y*G.cp-z1*G.spp,z2=Y*G.spp+z1*G.cp,x2=x1*G.cr-y1*G.sr,y2=x1*G.sr+y1*G.cr,Zc=z2+G.D;
+ if(Zc<60)Zc=60;var pr=1000/Zc;return{x:W/2+x2*pr*SC+shx,y:H/2+y2*pr*SC+shy,z:Zc,pr:pr}}
+function anchorTarget(tS){if(anchorName==='corner')return{x:offX+1800*SC,y:offY+74*SC,r:26*SC,mode:'coin',a:1};
+ var A=ANCH[anchorName](tS),p=project(A.x,A.y,A.z,A.spin);return{x:p.x,y:p.y,r:A.r*p.pr*SC,mode:A.mode,a:A.a==null?1:A.a}}
+
+/* ---------- drawing helpers ---------- */
+function coin(x,y,r,a,md){if(r<.4||a<.01)return;ctx.setTransform(DPR,0,0,DPR,0,0);
+ var big=Math.hypot(W,H)*.75;
+ if(r>big){var g0=ctx.createRadialGradient(x,y,0,x,y,Math.hypot(W,H));g0.addColorStop(0,'#FFE6D0');g0.addColorStop(.35,'#EE925C');g0.addColorStop(1,'#6E2C12');ctx.globalCompositeOperation='source-over';ctx.globalAlpha=Math.min(1,a);ctx.fillStyle=g0;ctx.fillRect(0,0,W,H);return}
+ if(md==='triple'){var ords=[0,1,2].map(function(k){var an=T*.7+k*2.0944;return{an:an,s:Math.sin(an)}}).sort(function(p,q){return p.s-q.s});
+  ctx.globalCompositeOperation='lighter';ctx.globalAlpha=.25*a;ctx.strokeStyle='#F08A5A';ctx.lineWidth=1;ctx.beginPath();ctx.ellipse(x,y,r*6,r*1.6,0,0,6.2832);ctx.stroke();
+  ords.forEach(function(o){coin(x+Math.cos(o.an)*r*6,y+o.s*r*1.6,r*(1+.28*o.s),a,'coin')});return}
+ ctx.globalCompositeOperation='lighter';ctx.globalAlpha=a;
+ if(md==='spark'){var rr=r*(1+pulse*.9),g1=ctx.createRadialGradient(x,y,0,x,y,rr*14);g1.addColorStop(0,'rgba(255,245,235,1)');g1.addColorStop(.08,'rgba(255,200,160,.9)');g1.addColorStop(.35,'rgba(240,138,90,.22)');g1.addColorStop(1,'rgba(240,138,90,0)');ctx.fillStyle=g1;ctx.beginPath();ctx.arc(x,y,rr*14,0,6.2832);ctx.fill();
+  var sw=420*SC*(.6+pulse*.6),g2=ctx.createLinearGradient(x-sw,y,x+sw,y);g2.addColorStop(0,'rgba(240,138,90,0)');g2.addColorStop(.5,'rgba(255,230,210,.8)');g2.addColorStop(1,'rgba(240,138,90,0)');ctx.fillStyle=g2;ctx.fillRect(x-sw,y-1,sw*2,2);return}
+ var hr=md==='glow'?r*6:r*3.4,gh=ctx.createRadialGradient(x,y,r*.4,x,y,hr);gh.addColorStop(0,'rgba(240,138,90,'+(md==='glow'?.6:.42)+')');gh.addColorStop(1,'rgba(240,138,90,0)');ctx.fillStyle=gh;ctx.beginPath();ctx.arc(x,y,hr,0,6.2832);ctx.fill();
+ if(md==='nova'){ctx.save();ctx.translate(x,y);ctx.rotate(T*.15);for(var k=0;k<18;k++){var an=k/18*6.2832,len=r*(3.2+1.6*Math.sin(T*1.7+k*1.3));ctx.strokeStyle='rgba(255,210,175,.16)';ctx.lineWidth=Math.max(1,r*.07);ctx.beginPath();ctx.moveTo(Math.cos(an)*r*1.15,Math.sin(an)*r*1.15);ctx.lineTo(Math.cos(an)*len,Math.sin(an)*len);ctx.stroke()}ctx.restore()}
+ ctx.globalCompositeOperation='source-over';
+ var w=md==='squeeze'?.5+.12*Math.sin(T*3.2):.84+.16*Math.cos(T*1.1);
+ ctx.save();ctx.translate(x,y);ctx.scale(w,1);
+ ctx.fillStyle='#6E2C12';ctx.beginPath();ctx.arc(r*.06,r*.05,r,0,6.2832);ctx.fill();
+ var g=ctx.createRadialGradient(-r*.35,-r*.4,r*.08,0,0,r);g.addColorStop(0,'#FFE3CA');g.addColorStop(.45,'#E8884F');g.addColorStop(1,'#7A3418');ctx.fillStyle=g;ctx.beginPath();ctx.arc(0,0,r,0,6.2832);ctx.fill();
+ ctx.strokeStyle='rgba(255,236,218,.55)';ctx.lineWidth=Math.max(1,r*.05);ctx.beginPath();ctx.arc(0,0,r*.84,0,6.2832);ctx.stroke();
+ if(r>5&&r<1500){ctx.font='700 '+(r*1.15)+'px Georgia,serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle='rgba(92,34,12,.78)';ctx.fillText('€',r*.02,r*.08);ctx.fillStyle='rgba(255,226,202,.32)';ctx.fillText('€',-r*.03,r*.03)}
+ if(md==='crack'){ctx.strokeStyle='rgba(18,6,2,.92)';ctx.lineWidth=Math.max(1.5,r*.06);ctx.beginPath();ctx.moveTo(-r*.12,-r);ctx.lineTo(r*.12,-r*.45);ctx.lineTo(-r*.14,-r*.05);ctx.lineTo(r*.2,r*.42);ctx.lineTo(0,r);ctx.stroke();
+  ctx.strokeStyle='rgba(255,200,160,.5)';ctx.lineWidth=Math.max(1,r*.02);ctx.stroke()}
+ var gs=ctx.createLinearGradient(-r,-r,r,r),sh=fr(T*.12)*4-1.5;gs.addColorStop(Math.max(0,Math.min(1,sh)),'rgba(255,255,255,0)');gs.addColorStop(Math.max(0,Math.min(1,sh+.12)),'rgba(255,255,255,.35)');gs.addColorStop(Math.max(0,Math.min(1,sh+.24)),'rgba(255,255,255,0)');
+ ctx.fillStyle=gs;ctx.beginPath();ctx.arc(0,0,r,0,6.2832);ctx.fill();
+ ctx.restore()}
+function drawWaves(){ctx.setTransform(DPR,0,0,DPR,0,0);ctx.globalCompositeOperation='lighter';waves=waves.filter(function(w){var e=T-w.t0;if(e>1.6)return false;var rr=(40+e*1100)*SC,al=(1-e/1.6);
+ ctx.globalAlpha=al*.8;ctx.strokeStyle='rgba(255,210,180,1)';ctx.lineWidth=Math.max(1,(6*(1-e/1.6))*SC);ctx.beginPath();ctx.arc(AS.x,AS.y,rr,0,6.2832);ctx.stroke();
+ ctx.globalAlpha=al*.3;ctx.lineWidth=Math.max(1,18*SC*(1-e/1.6));ctx.strokeStyle='rgba(240,138,90,1)';ctx.beginPath();ctx.arc(AS.x,AS.y,rr*.92,0,6.2832);ctx.stroke();return true})}
+function drawDrops(dt){if(AS.mode==='crack'&&!trans&&drops.length<70&&R()<dt*26){drops.push({x:AS.x+(R()-.5)*AS.r*.5,y:AS.y+AS.r*.9,vx:(R()-.5)*30*SC,vy:40*SC,s:(2+R()*3)*SC})}
+ if(!drops.length)return;ctx.setTransform(DPR,0,0,DPR,0,0);ctx.globalCompositeOperation='lighter';
+ drops=drops.filter(function(d){d.vy+=900*SC*dt;d.x+=d.vx*dt;d.y+=d.vy*dt;if(d.y>H+20)return false;ctx.globalAlpha=.9;ctx.fillStyle='#F7A06E';ctx.beginPath();ctx.ellipse(d.x,d.y,d.s,d.s*2.2,0,0,6.2832);ctx.fill();return true})}
+function drawCallouts(){if(!callList||callA<.02)return;ctx.setTransform(DPR,0,0,DPR,0,0);ctx.globalCompositeOperation='source-over';var tS=T-tAct;
+ callList.forEach(function(c,k){var e=T-callStart-(c.d||1.5)-k*.4;if(e<=0)return;var p1=Math.min(1,e/.7),p2=Math.min(1,Math.max(0,(e-.45)/.6));p1=1-Math.pow(1-p1,3);
+  var w=typeof c.p==='function'?c.p(tS):c.p,P=project(w[0],w[1],w[2],c.spin);var lx=P.x+c.o[0]*SC,ly=P.y+c.o[1]*SC,ex=P.x+(lx-P.x)*p1,ey=P.y+(ly-P.y)*p1;
+  ctx.globalAlpha=callA;ctx.shadowColor='rgba(0,0,0,.85)';ctx.shadowBlur=10*SC;
+  ctx.strokeStyle='rgba(240,138,90,.9)';ctx.lineWidth=Math.max(1,1.4*SC);ctx.beginPath();ctx.moveTo(P.x,P.y);ctx.lineTo(ex,ey);ctx.stroke();
+  ctx.fillStyle='#F08A5A';ctx.beginPath();ctx.arc(P.x,P.y,Math.max(2,4.5*SC),0,6.2832);ctx.fill();
+  var pf=fr(T*.8+k*.3);ctx.globalAlpha=callA*(1-pf)*.7;ctx.beginPath();ctx.arc(P.x,P.y,(6+pf*18)*SC,0,6.2832);ctx.stroke();
+  if(p2>0){var al=c.o[0]>20?'left':c.o[0]<-20?'right':'center',dir=al==='left'?1:al==='right'?-1:0,ul=200*SC*p2;ctx.globalAlpha=callA;
+   ctx.beginPath();if(dir)ctx.moveTo(lx,ly),ctx.lineTo(lx+dir*ul,ly);else ctx.moveTo(lx-ul/2,ly),ctx.lineTo(lx+ul/2,ly);ctx.stroke();
+   ctx.globalAlpha=callA*p2;ctx.textAlign=al;ctx.textBaseline='alphabetic';ctx.fillStyle='#F08A5A';ctx.font='600 '+Math.round(16*SC)+'px Consolas,"Courier New",monospace';
+   if('letterSpacing' in ctx)ctx.letterSpacing=Math.round(4*SC)+'px';ctx.fillText(c.t,lx,ly-12*SC);if('letterSpacing' in ctx)ctx.letterSpacing='0px';
+   ctx.fillStyle='#EEF3FA';ctx.font=Math.round(23*SC)+'px "Segoe UI",system-ui,sans-serif';ctx.fillText(c.s,lx,ly+30*SC)}
+  ctx.shadowBlur=0});ctx.globalAlpha=1}
+
+/* ---------- main loop ---------- */
+var last=performance.now();
+function frame(now){var dt=Math.min(.05,(now-last)/1000);last=now;T+=dt;
+ var Zm=1;
+ if(trans&&trans.ph==='in'&&T-trans.t0>=DIN)doSwitch();
+ if(trans){var p=(T-trans.t0)/(trans.ph==='in'?DIN:DOUT);
+  if(trans.ph==='in'){var q=p<.3?0:(p-.3)/.7;Zm=Math.exp(Math.pow(q,2.3)*LZ)}
+  else if(p>=1)trans=null;else{var e=1-Math.pow(1-p,3);Zm=Math.exp((1-e)*LZ)}}
+ var transB=Math.min(1,(Zm-1)/5),tS=T-tAct,f60=dt*60,l=1-Math.exp(-2.4*dt);
+ cam.d+=(camT.d-cam.d)*l;cam.p+=(camT.p-cam.p)*l;cam.y+=(camT.y-cam.y)*l;cam.r+=(camT.r-cam.r)*l;
+ gA+=(gT-gA)*(1-Math.exp(-2*dt));focusB+=((mode==='content'?.55:0)-focusB)*(1-Math.exp(-3*dt));
+ trail+=((trans?.72:0)-trail)*(1-Math.exp(-6*dt));shake*=Math.exp(-3.2*dt);pulse*=Math.exp(-5*dt);
+ shx=shake>.01?(R()-.5)*shake*28*SC:0;shy=shake>.01?(R()-.5)*shake*28*SC:0;wrap.style.transform=shake>.01?'translate('+shx+'px,'+shy+'px)':'';
+ var sp=(CUR.spin||0)*T+(CUR.osc?CUR.osc*Math.sin(T*.25):0);
+ G.cs=Math.cos(sp);G.sn=Math.sin(sp);var yaw=mouse.x*.12,pit=cam.p+mouse.y*.08;G.cyw=Math.cos(yaw);G.syw=Math.sin(yaw);G.cp=Math.cos(pit);G.spp=Math.sin(pit);G.cr=Math.cos(cam.r);G.sr=Math.sin(cam.r);G.D=cam.d;G.cy=cam.y;
+ /* anchor */
+ var tg=anchorTarget(tS);
+ if(!AS.init){AS.x=tg.x;AS.y=tg.y;AS.r=tg.r;AS.a=0;AS.init=true}
+ if(trans&&trans.ph==='in'){var a1=Math.min(1,(T-trans.t0)/DIN/.32);a1=a1*a1*(3-2*a1);AS.x=trans.ax+(W/2-trans.ax)*a1;AS.y=trans.ay+(H/2-trans.ay)*a1;AS.r=trans.ar+(70*SC-trans.ar)*a1;AS.a=1;AS.mode=trans.am}
+ else if(trans){AS.x=tg.x;AS.y=tg.y;AS.r=tg.r;AS.a=tg.a;AS.mode=tg.mode}
+ else{var l2=1-Math.exp(-4.5*dt);AS.x+=(tg.x-AS.x)*l2;AS.y+=(tg.y-AS.y)*l2;AS.r+=(tg.r-AS.r)*l2;AS.a+=((started?tg.a:0)-AS.a)*l2;AS.mode=tg.mode}
+ if(AS.mode==='spark'&&!trans&&started){var ph=T%1.35;if(ph<lastPh){thump(1);pulse=1}if(lastPh<.24&&ph>=.24){thump(.65);pulse=.8}lastPh=ph}
+ var Px=AS.x,Py=AS.y;
+ /* particles */
+ if(trail<.02)ctx.clearRect(0,0,cv.width,cv.height);else{ctx.setTransform(1,0,0,1,0,0);ctx.globalCompositeOperation='destination-out';ctx.globalAlpha=1;ctx.fillStyle='rgba(0,0,0,'+(1-trail)+')';ctx.fillRect(0,0,cv.width,cv.height)}
+ ctx.setTransform(1,0,0,1,0,0);ctx.globalCompositeOperation='lighter';
+ var cs=G.cs,sn=G.sn,W2=W/2,H2=H/2,dmp=Math.pow(.86,f60),isDyn=CUR.dyn,ff=first,baseB=focusB+transB;
+ for(var i=0;i<N;i+=STEP){CUR.f(i,tS,O);var X=O.x*cs-O.z*sn,Z=O.x*sn+O.z*cs,Y=O.y;
+  if(!O.m){if(isDyn&&!ff&&(Math.abs(X-ptx[i])+Math.abs(Y-pty[i])+Math.abs(Z-ptz[i])>700)){px[i]=X;py[i]=Y;pz[i]=Z;vx[i]=vy[i]=vz[i]=0;pa[i]=0}
+   var k=(.011+q1[i]*.018)*f60;vx[i]+=(X-px[i])*k;vy[i]+=(Y-py[i])*k;vz[i]+=(Z-pz[i])*k;vx[i]*=dmp;vy[i]*=dmp;vz[i]*=dmp;pa[i]+=(O.a-pa[i])*Math.min(1,.05*f60)}
+  else{if(tS<q1[i]*1.1){vx[i]*=.85;vy[i]*=.85;vz[i]*=.85}else{vy[i]+=.32*f60;vx[i]+=(q2[i]-.5)*.05*f60;vx[i]*=.995}if(py[i]>650)pa[i]+=(0-pa[i])*Math.min(1,.04*f60)}
+  ptx[i]=X;pty[i]=Y;ptz[i]=Z;px[i]+=vx[i]*f60;py[i]+=vy[i]*f60;pz[i]+=vz[i]*f60;pc[i]=O.c;
+  var x=px[i],y=py[i]+G.cy,z=pz[i],x1=x*G.cyw-z*G.syw,z1=x*G.syw+z*G.cyw,y1=y*G.cp-z1*G.spp,z2=y*G.spp+z1*G.cp,x2=x1*G.cr-y1*G.sr,y2=x1*G.sr+y1*G.cr,Zc=z2+G.D;
+  if(Zc<60)continue;var pr=1000/Zc,sx=W2+x2*pr*SC+shx,sy=H2+y2*pr*SC+shy,sz=(1.6+q2[i]*2.4)*pr*SC;
+  if(Zm!==1){sx=Px+(sx-Px)*Zm;sy=Py+(sy-Py)*Zm;sz*=Zm}
+  var b=baseB+(Zc>2200?Math.min(1,(Zc-2200)/2600)*.6:0);if(b>1)b=1;sz*=1+b*2.6;
+  if(sz>420||sx<-sz||sx>W+sz||sy<-sz||sy>H+sz)continue;
+  var al=pa[i]*gA*(Zc>3500?Math.max(0,1-(Zc-3500)/2000):1)*(Zc<300?Zc/300:1)*(1-b*.6);if(al<.01)continue;
+  ctx.globalAlpha=al>1?1:al;ctx.drawImage(SPR[pc[i]],(sx-sz)*DPR,(sy-sz)*DPR,sz*2*DPR,sz*2*DPR)}
+ first=false;
+ drawWaves();drawDrops(dt);
+ coin(AS.x,AS.y,AS.r*Zm,AS.a,AS.mode);
+ callA+=(((mode==='hero'&&!trans)?1:0)-callA)*(1-Math.exp(-(trans?12:4)*dt));drawCallouts();
+ ctx.setTransform(1,0,0,1,0,0);ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over';
+ requestAnimationFrame(frame)}
+requestAnimationFrame(frame);
+
+/* ---------- slide logic ---------- */
+function later(fn,ms){timers.push(setTimeout(fn,ms))}
+function clearT(){timers.forEach(clearTimeout);timers=[]}
+var typeTimer=null;
+function typeOut(hc){var el=hc.querySelector('.hl'),txt=el.dataset.txt||'',n=0;clearInterval(typeTimer);el.textContent='';var car=document.createElement('span');car.className='caret';el.appendChild(car);
+ setTimeout(function(){typeTimer=setInterval(function(){n++;el.textContent=txt.slice(0,n);el.appendChild(car);if(n%2)click();if(n>=txt.length)clearInterval(typeTimer)},48)},1400)}
+function decode(el){if(!el.dataset.final)el.dataset.final=el.textContent;var fin=el.dataset.final,t0=performance.now(),pool='0123456789€%k#<>$';
+ (function st(t){var p=Math.min(1,(t-t0)/1100),n=Math.floor(fin.length*p),s='';for(var i=0;i<fin.length;i++){var ch=fin[i];s+=(i<n||ch===' '||ch==='→'||ch==='~')?ch:pool[Math.floor(Math.random()*pool.length)]}el.textContent=s;if(p<1)requestAnimationFrame(st)})(t0)}
+function applyHero(s,b){s.querySelectorAll('.hc').forEach(function(h){var on=+h.dataset.h===b;if(on&&!h.classList.contains('on')&&h.classList.contains('type'))typeOut(h);h.classList.toggle('on',on)})}
+function lb(h){$('#lbT').style.height=h;$('#lbB').style.height=h}
+function applyContent(s,kb,anim){s.querySelectorAll('.content [data-k]').forEach(function(e){var on=+e.dataset.k<=kb,was=e.classList.contains('on');e.classList.toggle('on',on);
+  if(on&&!was&&anim){e.querySelectorAll('.dec').forEach(decode)}});
+ s.querySelectorAll('path[data-p]').forEach(function(p){p.classList.toggle('on',+p.dataset.p<=kb)});
+ var end=(slides.indexOf(s)===slides.length-1&&kb>=1);var was=document.body.classList.contains('ending');document.body.classList.toggle('ending',end);
+ if(end){lb('50vh');if(anim&&!was){whoosh(1.8,.12,true);later(function(){impact(.5);coinRing()},1700)}}}
+function flare(){var f=$('#flare');f.style.top=(AS.y-1)+'px';f.classList.remove('go');void f.offsetWidth;f.classList.add('go')}
+function flash(){var f=$('#flash');f.classList.remove('go');void f.offsetWidth;f.classList.add('go')}
+function glitch(s){var h=s.querySelector('.hx');if(!h)return;h.classList.remove('gl');void h.offsetWidth;h.classList.add('gl')}
+function ignite(big){waves.push({t0:T});if(big)setTimeout(function(){waves.push({t0:T})},180);shake=big?1:.5;impact(big?.6:.4);coinRing();flare()}
+function setBeat(b,anim,entering){beat=b;var s=slides[cur],c=CFG[cur],h=c.h;
+ if(b<h){s.classList.add('hm');s.classList.remove('cm');mode='hero';applyHero(s,b);applyContent(s,-1,false);var nm=c.hero[b];setShape(nm);anchorName=c.anc[b];
+  callList=CALL[nm]||null;callStart=T;gT=nm==='dark'?.22:1;lb('10vh');
+  if(anim){var dl=entering?900:250;
+   if(nm==='t5'){later(fallS,400);later(function(){impact(.35);shake=.4},1500)}
+   else if(nm==='shopfitco'||nm==='sell')later(function(){ignite(true)},entering?1100:700);
+   else if(TEXTSHAPES[nm])later(function(){impact(.5);flare()},dl+300);
+   else if(nm!=='dark'&&nm!=='closing')later(swell,dl);
+   else if(nm==='closing')later(function(){swell();coinRing()},dl)}}
+ else{var kb=b-h,wasHero=s.classList.contains('hm')||entering;s.classList.remove('hm');s.classList.add('cm');mode='content';applyHero(s,-1);lb('0px');applyContent(s,kb,anim);setShape(c.amb);gT=c.ambA;anchorName='corner';
+  if(wasHero){glitch(s);if(anim)whoosh(.9,.08)}else if(anim)tick()}
+ hud()}
+function resetSlide(s){s.classList.remove('cur','hm','cm','leaving','arriving');s.querySelectorAll('.hc,.content [data-k],path[data-p]').forEach(function(e){e.classList.remove('on')})}
+function go(i,b,quiet){if(i<0||i>=slides.length||trans)return;
+ if(quiet||!started){ready=true;clearT();var o=slides[cur];if(o!==slides[i])resetSlide(o);cur=i;slides[i].classList.add('cur');setBeat(b,true,true);snap();return}
+ if(i===cur){setBeat(b,true,false);return}
+ clearT();trans={ph:'in',t0:T,to:i,b:b,ax:AS.x,ay:AS.y,ar:AS.r,am:(AS.mode==='spark'||AS.mode==='triple'||AS.mode==='glow')?'coin':AS.mode};
+ slides[cur].classList.add('leaving');whoosh(DIN+.1,.24);if(ok()){later(coinRing,300)}}
+function doSwitch(){var o=slides[cur];resetSlide(o);document.body.classList.remove('ending');cur=trans.to;var n=slides[cur];n.classList.add('cur','arriving');
+ setBeat(trans.b,true,true);snap();flash();impact(.42);whoosh(DOUT,.14,true);shake=.6;trans.ph='out';trans.t0=T;
+ setTimeout(function(){n.classList.remove('arriving')},1500)}
+function step(d){if(trans||!ready)return;var mb=maxBeat(cur);if(d>0){if(beat<mb)setBeat(beat+1,true,false);else go(cur+1,0)}else{if(beat>0)setBeat(beat-1,false,false);else if(cur>0)go(cur-1,maxBeat(cur-1))}}
+function hud(){$('#pg').textContent=String(cur+1).padStart(2,'0')+' / '+String(slides.length).padStart(2,'0');var tot=0,done=0;
+ for(var i=0;i<slides.length;i++){var n=maxBeat(i)+1;tot+=n;if(i<cur)done+=n}done+=beat+1;$('#prog').style.width=(done/tot*100)+'%';notes();
+ try{history.replaceState(null,'','#slide-'+(cur+1))}catch(e){}}
+var showNotes=false;
+function notes(){var el=$('#notes');el.style.display=showNotes?'block':'none';if(!showNotes)return;var a=NOTES[cur]||[];el.textContent='';var p=document.createElement('div');p.textContent=a[Math.min(beat,a.length-1)]||'';
+ var sm=document.createElement('small');sm.textContent='slide '+(cur+1)+'/'+slides.length+' · step '+beat+'/'+maxBeat(cur);el.appendChild(p);el.appendChild(sm)}
+function overview(){var o=$('#over');if(o.style.display==='grid'){o.style.display='none';return}o.innerHTML='';
+ TITLES.forEach(function(t,i){var b=document.createElement('button');b.type='button';b.textContent=(i+1)+' · '+t;if(i===cur)b.className='cur';b.addEventListener('click',function(e){e.stopPropagation();o.style.display='none';go(i,0)});o.appendChild(b)});o.style.display='grid'}
+function tog(id){var e=$(id);e.style.display=e.style.display==='block'?'none':'block'}
+function setSound(v){soundOn=v;if(MG)MG.gain.setTargetAtTime(v?.9:0,AC.currentTime,.1);$('#snd').textContent=v?'♪ SOUND ON · M':'♪ SOUND OFF · M'}
+
+var hm=location.hash.match(/^#slide-(\d+)$/),startIdx=hm?Math.max(0,Math.min(slides.length-1,+hm[1]-1)):0;
+cur=startIdx;
+function begin(){if(started)return;started=true;initAudio();if(AC&&AC.resume)AC.resume();var st=$('#start');st.style.opacity=0;setTimeout(function(){st.style.display='none'},1000);
+ $('#seam').classList.add('open');flare();if(ok())whoosh(2.2,.12);
+ setTimeout(function(){go(startIdx,0,true);setSound(soundOn)},700)}
+$('#start').addEventListener('click',function(e){e.stopPropagation();begin()});
+addEventListener('keydown',function(e){if(e.metaKey||e.ctrlKey||e.altKey)return;var k=e.key;
+ if(!started){if(k==='f'||k==='F'){try{document.documentElement.requestFullscreen()}catch(x){}return}e.preventDefault();begin();return}
+ if(['ArrowRight','ArrowDown',' ','PageDown','Enter'].indexOf(k)>=0){e.preventDefault();step(1)}
+ else if(['ArrowLeft','ArrowUp','PageUp','Backspace'].indexOf(k)>=0){e.preventDefault();step(-1)}
+ else if(!ready)return;else if(k==='Home')go(0,0);else if(k==='End')go(slides.length-1,0);
+ else if(k==='n'||k==='N'){showNotes=!showNotes;notes()}
+ else if(k==='g'||k==='G')overview();
+ else if(k==='?'||k==='h'||k==='H')tog('#help');
+ else if(k==='b'||k==='B'||k==='.')tog('#black');
+ else if(k==='m'||k==='M')setSound(!soundOn);
+ else if(k==='p'||k==='P'){document.body.classList.toggle('perf');STEP=document.body.classList.contains('perf')?2:1}
+ else if(k==='Escape'){$('#over').style.display='none';$('#help').style.display='none'}
+ else if(k==='f'||k==='F'){try{document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()}catch(x){}}});
+$('#wrap').addEventListener('click',function(e){if(!started){begin();return}step(e.shiftKey?-1:1)});
+var tx=null;addEventListener('touchstart',function(e){tx=e.touches[0].clientX},{passive:true});
+addEventListener('touchend',function(e){if(tx===null)return;if(!started){begin();tx=null;return}var d=e.changedTouches[0].clientX-tx;if(Math.abs(d)>50)step(d<0?1:-1);tx=null},{passive:true});
+var idle;addEventListener('mousemove',function(e){document.body.classList.remove('idle');clearTimeout(idle);idle=setTimeout(function(){document.body.classList.add('idle')},2200);mouse.x=e.clientX/innerWidth-.5;mouse.y=e.clientY/innerHeight-.5});
+(function(){var c=document.createElement('canvas');c.width=c.height=220;var x=c.getContext('2d'),d=x.createImageData(220,220);for(var i=0;i<d.data.length;i+=4){var v=Math.random()*255;d.data[i]=d.data[i+1]=d.data[i+2]=v;d.data[i+3]=255}x.putImageData(d,0,0);$('#grain').style.backgroundImage='url('+c.toDataURL()+')'})();
+setShape('dark');gT=.22;
+})();
+</script>
+</body>
+</html>
